@@ -20,9 +20,7 @@ router
     necesidadController.createNecesidad,
   );
 
-// router
-//   .route("/:necesidadId")
-//   .get(necesidadController.getNecesidad)
+router.route("/:necesidadId").get(necesidadController.getNecesidad);
 //   .patch(restrictTo("administrador"), necesidadController.updateNecesidad)
 //   .delete(restrictTo("administrador"), necesidadController.deleteNecesidad);
 

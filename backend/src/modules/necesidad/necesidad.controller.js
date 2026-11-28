@@ -7,7 +7,7 @@ export const createNecesidad = catchAsync(async (req, res, next) => {
   const data = req.body;
   // console.log(req.user);
 
-  const {empleadoid} = req.user
+  const { empleadoid } = req.user;
 
   const newNecesidad = await necesidadService.createNecesidad(data, empleadoid);
 
@@ -26,14 +26,14 @@ export const createNecesidad = catchAsync(async (req, res, next) => {
 });
 
 // --- OBTENER UNO ---
-export const getPlaza = catchAsync(async (req, res, next) => {
-  const { puestoId } = req.params;
+export const getNecesidad = catchAsync(async (req, res, next) => {
+  const { necesidadId } = req.params;
 
-  const puesto = await necesidadService.getPlaza(puestoId);
+  const necesidad = await necesidadService.getNecesidadById(necesidadId);
 
   res.status(200).json({
     success: true,
-    data: puesto,
+    data: necesidad,
   });
 });
 

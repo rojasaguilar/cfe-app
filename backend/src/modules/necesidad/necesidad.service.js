@@ -6,76 +6,289 @@ import { getDepa } from "../departamentos/depa.service.js";
 import { getPuesto } from "../puestos/puesto.service.js";
 
 // --- CREAR (Create) ---
+// export const createNecesidad = async (necesidadData, empleadoId) => {
+//   const db = Database.getInstance();
+
+//   console.log(necesidadData);
+
+//   const estadoNecesidad = necesidadData.borrador ? "BORRADOR" : "PENDIENTE";
+//   const estadoAporte = necesidadData.borrador ? "BORRADOR" : "ENVIADO";
+
+//   const empleadosId = necesidadData.empleados?.map((e) => e.empleadoId) ?? [];
+//   const cursosId = necesidadData.cursos?.map((c) => c.cursoId) ?? [];
+
+//   // console.log(cursosId);
+//   // console.log(empleadosId);
+
+//   // 1. Validar que el empleado sea responsable de su departamento
+//   const departamento = await db.query(
+//     `SELECT d.departamentoid
+//      FROM empleado e
+//      INNER JOIN plaza p ON p.plazaid = e.plazaid
+//      INNER JOIN departamento d ON d.departamentoid = p.departamentoid
+//      WHERE d.responsableid = $1
+//        group by d.departamentoid`,
+//     [empleadoId],
+//   );
+
+//   // console.log(departamento.rowCount);
+
+//   if (!departamento.rowCount === 0)
+//     throw new AppError(
+//       "necesidad_service",
+//       "Empleado no tiene permiso para aportar necesidad",
+//       403,
+//     );
+
+//   // console.log(departamento.rows);
+
+//   const departamentoId = departamento.rows[0].departamentoid;
+
+//   // 2. Registrar necesidad
+//   const transactResult = db.transaction(async (client) => {
+//     const newNecesidad = await db.query(
+//       `INSERT INTO necesidad (
+//         propuestaPor,
+//         departamentoId,
+//         tema,
+//         estado,
+//         aceptaAportes
+//      )
+//      VALUES ($1, $2, $3, $4, $5)
+//      RETURNING *`,
+//       [empleadoId, departamentoId, necesidadData.tema, estadoNecesidad, false],
+//       client,
+//     );
+
+//     const necesidadId = newNecesidad.rows[0].necesidadid;
+
+//     const aporteNecesidad = await db.query(
+//       `INSERT INTO aporte_necesidad (necesidadid, responsableid, departamentoid, estado)
+//       VALUES ($1, $2, $3, $4)`,
+//       [necesidadId, empleadoId, departamentoId, estadoAporte],
+//     );
+
+//     const aporteNecesidadId = aporteNecesidad.rows[0].aporteId;
+
+//     if (empleadosId.length > 0)
+//       Promise.all(
+//         empleadosId.forEach(async (e) => {
+//           await db.query(
+//             `INSERT INTO empleados_propuestos_necesidad (aporteid, empleadoid)
+//           VALUES ($1,$2)`,
+//             [aporteNecesidadId, e],
+//             client,
+//           );
+//         }),
+//       );
+
+//     if (cursosId.length > 0)
+//       Promise.all(
+//         cursosId.forEach(async (e) => {
+//           await db.query(
+//             `INSERT INTO cursos_propuestos_necesidad (aporteid, cursoid)
+//           VALUES ($1,$2)`,
+//             [aporteNecesidadId, e],
+//             client,
+//           );
+//         }),
+//       );
+
+//     return newNecesidad.rows[0];
+//   });
+
+//   // 3. Emitir evento de dominio
+//   if (transactResult.rowCount > 0) {
+//     eventEmitter.emit("necesidad.created", transactResult.rows[0]);
+//   }
+// };
+
 export const createNecesidad = async (necesidadData, empleadoId) => {
   const db = Database.getInstance();
 
-  console.log(empleadoId);
+  const estadoNecesidad = necesidadData.borrador ? "BORRADOR" : "PENDIENTE";
 
-  // 1. Validar que el empleado sea responsable de su departamento
+  const estadoAporte = necesidadData.borrador ? "BORRADOR" : "ENVIADO";
+
+  const empleadosId = necesidadData.empleados?.map((e) => e.empleadoId) ?? [];
+
+  const cursosId = necesidadData.cursos?.map((c) => c.cursoId) ?? [];
+
+  // 1. Validar autorización
   const departamento = await db.query(
-    `SELECT d.departamentoid
-     FROM empleado e
-     INNER JOIN plaza p ON p.plazaid = e.plazaid
-     INNER JOIN departamento d ON d.departamentoid = p.departamentoid
-     WHERE d.responsableid = $1
-       group by d.departamentoid`,
+    `SELECT departamentoid
+     FROM departamento
+     WHERE responsableid = $1`,
     [empleadoId],
   );
 
-  console.log(departamento.rowCount);
-
-  if (!departamento.rowCount === 0)
+  if (departamento.rowCount === 0)
     throw new AppError(
       "necesidad_service",
       "Empleado no tiene permiso para aportar necesidad",
       403,
     );
 
-  console.log(departamento.rows);
-
   const departamentoId = departamento.rows[0].departamentoid;
 
-  // 2. Registrar necesidad
-  const newNecesidad = await db.query(
-    `INSERT INTO necesidad (
+  // 2. Registrar necesidad y aporte inicial
+  const transactResult = await db.transaction(async (client) => {
+    // 2.1 Registrar necesidad
+    const newNecesidad = await db.query(
+      `INSERT INTO necesidad (
         propuestaPor,
         departamentoId,
         tema,
         estado,
         aceptaAportes
-     )
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [empleadoId, departamentoId, necesidadData.tema, "PENDIENTE", false],
-  );
+      )
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *`,
+      [empleadoId, departamentoId, necesidadData.tema, estadoNecesidad, false],
+      client,
+    );
 
-  // 3. Emitir evento de dominio
-  if (newNecesidad.rowCount > 0) {
-    eventEmitter.emit("necesidad.created", newNecesidad.rows[0]);
-  }
+    const necesidad = newNecesidad.rows[0];
 
-  return newNecesidad.rows[0];
+    // 2.2 Registrar aporte inicial
+    const aporteNecesidad = await db.query(
+      `INSERT INTO aporte_necesidad (
+        necesidadid,
+        responsableid,
+        departamentoid,
+        estado
+      )
+      VALUES ($1, $2, $3, $4)
+      RETURNING aporteid`,
+      [necesidad.necesidadid, empleadoId, departamentoId, estadoAporte],
+      client,
+    );
+
+    const aporteNecesidadId = aporteNecesidad.rows[0].aporteid;
+
+    // 2.3 Registrar empleados propuestos
+    if (empleadosId.length > 0) {
+      await db.query(
+        `INSERT INTO empleados_propuestos_necesidad (
+          aporteid,
+          empleadoid
+        )
+        SELECT $1, UNNEST($2::uuid[])`,
+        [aporteNecesidadId, empleadosId],
+        client,
+      );
+    }
+
+    // 2.4 Registrar cursos propuestos
+    if (cursosId.length > 0) {
+      await db.query(
+        `INSERT INTO cursos_propuestos_necesidad (
+          aporteid,
+          cursoid
+        )
+        SELECT $1, UNNEST($2::uuid[])`,
+        [aporteNecesidadId, cursosId],
+        client,
+      );
+    }
+
+    return necesidad;
+  });
+
+  // 3. Emitir evento después del COMMIT
+  eventEmitter.emit("necesidad.created", transactResult);
+
+  return transactResult;
 };
 
 // --- LEER UNO (Read) ---
-export const getPlaza = async (plazaId) => {
-  if (!plazaId)
+export const getNecesidadById = async (necesidadId) => {
+  const db = Database.getInstance();
+
+  const result = await db.query(
+    `SELECT
+      n.necesidadid,
+
+      jsonb_build_object(
+        'empleadoid', e.empleadoid,
+        'nombres', e.nombres,
+        'apellidos', e.apellidos
+      ) AS propuestapor,
+
+      jsonb_build_object(
+        'departamentoid', d.departamentoid,
+        'nombre', d.nombre
+      ) AS departamentoid,
+
+      n.tema,
+      n.fechapropuesta,
+      n.fechaenvio,
+      n.fecharesolucion,
+      n.resueltapor,
+      n.estado,
+      n.visibilidad,
+      n.aceptaaportes,
+      n.cursoasignadoid,
+      n.motivorechazo,
+
+      COALESCE(
+        (
+          SELECT jsonb_agg(DISTINCT jsonb_build_object(
+            'cursoid', c.cursoid,
+            'nombrecurso', c.nombre,
+            'codigocurso', c.codigocurso
+          ))
+          FROM aporte_necesidad an
+          INNER JOIN cursos_propuestos_necesidad cpn
+            ON cpn.aporteid = an.aporteid
+          INNER JOIN curso c
+            ON c.cursoid = cpn.cursoid
+          WHERE an.necesidadid = n.necesidadid
+        ),
+        '[]'::jsonb
+      ) AS cursos,
+
+      COALESCE(
+        (
+          SELECT jsonb_agg(DISTINCT jsonb_build_object(
+            'empleadoid', ep.empleadoid,
+            'rpe', ep.rpe,
+            'rtt', ep.rtt,
+            'nombres', ep.nombres,
+            'apellidos', ep.apellidos,
+            'puesto', pu.nombrepuesto
+          ))
+          FROM aporte_necesidad an
+          INNER JOIN empleados_propuestos_necesidad epn
+            ON epn.aporteid = an.aporteid
+          INNER JOIN empleado ep
+            ON ep.empleadoid = epn.empleadoid
+          LEFT JOIN plaza pl
+            ON pl.plazaid = ep.plazaid
+          LEFT JOIN puesto pu
+            ON pu.puestoid = pl.puestoid
+          WHERE an.necesidadid = n.necesidadid
+        ),
+        '[]'::jsonb
+      ) AS empleados
+
+    FROM necesidad n
+    INNER JOIN empleado e
+      ON e.empleadoid = n.propuestapor
+    INNER JOIN departamento d
+      ON d.departamentoid = n.departamentoid
+    WHERE n.necesidadid = $1`,
+    [necesidadId],
+  );
+
+  if (result.rowCount === 0)
     throw new AppError(
-      "plaza_service",
-      "Por favor, ingresa todos los campos",
+      "necesidad_service",
+      "Necesidad no encontrada",
       404,
     );
 
-  const db = Database.getInstance();
-
-  const plaza = await db.query("SELECT * FROM plaza WHERE plazaid = $1", [
-    plazaId,
-  ]);
-
-  if (plaza.rowCount === 0)
-    throw new AppError("plaza_service", "El puesto no existe", 404);
-
-  return plaza.rows[0];
+  return result.rows[0];
 };
 
 export const getAllPlanes = async (params = {}) => {
@@ -121,10 +334,10 @@ export const getAllPlanes = async (params = {}) => {
 };
 
 // --- ACTUALIZAR (Update) ---
-export const updatePlaza = async (plazaId, plazaData) => {
+export const updatePlaza = async (necesidadId, plazaData) => {
   if (!plazaId) {
     throw new AppError(
-      "plaza_service",
+      "necesidad_service",
       "Por favor, proporciona los datos para actualizar.",
       400,
     );
@@ -132,7 +345,7 @@ export const updatePlaza = async (plazaId, plazaData) => {
 
   if (!plazaData) {
     throw new AppError(
-      "plaza_service",
+      "necesidad_service",
       "Proporciona al menos un dato para actualizar.",
       400,
     );
@@ -158,7 +371,7 @@ export const updatePlaza = async (plazaId, plazaData) => {
   // Verificamos que quede al menos un campo válido para no romper la consulta SQL
   if (keys.length === 0) {
     throw new AppError(
-      "plaza_service",
+      "necesidad_service",
       "No hay campos válidos (no nulos) para actualizar.",
       400,
     );
@@ -195,7 +408,7 @@ export const updatePlaza = async (plazaId, plazaData) => {
 
   if (updatedPlaza.rowCount === 0) {
     throw new AppError(
-      "plaza_service",
+      "necesidad_service",
       "La plaza que intentas actualizar no existe.",
       404,
     );
