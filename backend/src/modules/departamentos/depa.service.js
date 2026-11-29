@@ -3,7 +3,9 @@ import { AppError } from "../../utils/error.js";
 
 // --- CREAR (Create) ---
 export const createDepa = async (depaData) => {
-  const { nombre } = depaData;
+  const { nombre, responsableId } = depaData;
+
+  
 
   if (!nombre)
     throw new AppError(
@@ -28,10 +30,10 @@ export const createDepa = async (depaData) => {
     );
 
   const newDepa = await db.query(
-    `INSERT INTO departamento (nombre)
-     VALUES ($1)
+    `INSERT INTO departamento (nombre, responsableid)
+     VALUES ($1,$2)
      RETURNING *`, // Devuelve todos los campos (incluyendo 'activo')
-    [formatedName],
+    [formatedName, responsableId],
   );
 
   return newDepa.rows[0];

@@ -13,9 +13,9 @@ export const getDepartamentos = async () => {
   }
 };
 
-export const createDepartamento = async (nombre) => {
+export const createDepartamento = async (data) => {
   try {
-    const response = await api.post("/departamentos", { nombre });
+    const response = await api.post("/departamentos", data);
     return response.data; // Devuelve el JSON de tu backend
   } catch (error) {
     if (error.response) {

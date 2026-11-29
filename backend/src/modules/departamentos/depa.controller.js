@@ -6,9 +6,12 @@ import * as depaService from "./depa.service.js";
 export const createDepa = catchAsync(async (req, res, next) => {
   const data = req.body;
 
+  console.log(data);
+
   // Solo enviamos el nombre, el ID lo genera PostgreSQL automáticamente
   const newDepa = await depaService.createDepa({
     nombre: data.nombre,
+    responsableId: data.responsableId ?? null,
   });
 
   if (!newDepa) {

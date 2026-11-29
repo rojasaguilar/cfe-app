@@ -43,6 +43,8 @@ export const EmpleadosList = ({ onAssign, onSuccess }) => {
     fetchEmpleados();
   }, []);
 
+  console.log("los empleados", empleados);
+
   // Abrir modal con el empleado seleccionado
   const handleSelectEmpleado = (empleado) => {
     setSelectedEmpleado(empleado);
@@ -107,9 +109,9 @@ export const EmpleadosList = ({ onAssign, onSuccess }) => {
   return (
     <>
       {/* LISTA DE EMPLEADOS */}
-      <div className="max-w-3xl mx-auto bg-white border border-gray-200 rounded-xl shadow-sm divide-y divide-gray-100">
+      <div className="max-w-3xl mx-auto bg-white border border-gray-200 rounded-xl shadow-sm  divide-gray-100">
         {empleados
-          .filter((e) => e.plazaid === null)
+          // .filter((e) => e.plazaid === null)
           .map((empleado, index) => {
             const foto =
               empleado.fotoUrl || empleado.foto || empleado.fotografia || "";
@@ -167,7 +169,7 @@ export const EmpleadosList = ({ onAssign, onSuccess }) => {
         open={isModalOpen}
         onClose={handleClose}
         fullWidth
-        maxWidth="sm"
+        // maxWidth="sm"
         disableEscapeKeyDown={isAssigning}
         PaperProps={{
           sx: {

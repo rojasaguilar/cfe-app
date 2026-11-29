@@ -17,7 +17,7 @@ import { EditPlazaModal } from "./EditPlazaModal";
 
 import { ConfirmActionModal } from "./../../departamento/components/ConfirmActionModal";
 
-import { EmpleadosList } from "./../../empleados/components/EmpleadosList.jsx";
+import { EmpleadosListSinPlaza } from "./../../empleados/components/EmpleadosListSinPlaza.jsx";
 
 import { updatePlaza, deactivatePlaza } from "./../plaza.service.js";
 
@@ -318,7 +318,7 @@ export const PlazaNode = ({
 
         {/* Lista de empleados */}
         <DialogContent className="!p-6">
-          <EmpleadosList
+          <EmpleadosListSinPlaza
             onAssign={handleAssignEmpleado}
             onSuccess={handleAssignSuccess}
           />
