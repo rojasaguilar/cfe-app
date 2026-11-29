@@ -5,8 +5,6 @@ create table departamento (
 	activo boolean default true
 );
 
-
-
 create table PUESTO (
 	puestoId UUID primary key default gen_random_uuid(),
 	nombrePuesto varchar(50) not null,
@@ -53,10 +51,8 @@ empleado (LOWER(TRIM(nombres)),
 LOWER(TRIM(apellidos)));
 
 alter table departamento 
-add column responsableId uuid not null DEFAULT '1a2b2606-6e8e-4b14-881d-9186dc316765' references empleado(empleadoId);
+add column responsableId uuid references empleado(empleadoId);
 
-ALTER TABLE departamento
-ALTER COLUMN responsableId DROP DEFAULT;
 
 create table cuenta_usuario (
     usuarioId UUID primary key default gen_random_uuid(),
@@ -93,7 +89,8 @@ tipoCurso varchar(30) not null check(tipoCurso in ('ADMINISTRATIVO', 'ESPECIALIZ
  activo BOOLEAN not null default true
 );
 
-alter table CURSO add constraint curso_tipocurso_check check(tipoCurso in ('ADMINISTRATIVO', 'ESPECIALIZADO', 'TECNICO', 'SIMULADOR', 'PENDIENTE'))
+alter table CURSO add column tipoCurso varchar(30) not null check(tipoCurso in ('ADMINISTRATIVO', 'ESPECIALIZADO', 'TECNICO', 'SIMULADOR', 'PENDIENTE')) default 'PENDIENTE'
+
 
 create table especialidad (
 	especialidadId UUID primary key default gen_random_uuid(),
