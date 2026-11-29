@@ -20,6 +20,28 @@ export const createEmpleado = async (empleadoData) => {
   return newEmpleado.rows[0];
 };
 
+export const getCuenta = async (empleadoId) => {
+  if (!empleadoId)
+    throw new AppError("empleado_service", "Proporciona un id de usuario", 409);
+
+  const db = Database.getInstance();
+
+  const cuenta = await db.query(
+    `SELECT * from cuenta_usuario
+    WHERE empleadoid = $1`,
+    [empleadoId],
+  );
+
+  if (cuenta.rowCount === 0)
+    throw new AppError(
+      "empleado_service",
+      "El empleado no tiene una cuenta existe",
+      404,
+    );
+
+  return cuenta.rows[0];
+};
+
 export const getEmpleado = async (empleadoId) => {
   if (!empleadoId)
     throw new AppError(
@@ -49,7 +71,13 @@ export const getAllEmpleados = async (params = {}) => {
   const values = [];
   let paramCounter = 1;
 
-  const camposPermitidos = ["nombres", "apellidos", "nombrePuesto", "empleadoId", "activo"];
+  const camposPermitidos = [
+    "nombres",
+    "apellidos",
+    "nombrePuesto",
+    "empleadoId",
+    "activo",
+  ];
 
   // 3. Construcción dinámica de filtros
   for (const [key, value] of Object.entries(params)) {

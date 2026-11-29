@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Divider, Paper, Tab, Tabs } from "@mui/material";
-// import { KardexCard } from "./KardexCard";
 import KardexTable from "./KardexTable";
 
 const formatDate = (date) => {
   if (!date) return "No disponible";
+
   const parsedDate = new Date(date);
+
   if (Number.isNaN(parsedDate.getTime())) return date;
+
   return parsedDate.toLocaleDateString("es-MX", {
     day: "2-digit",
     month: "short",
@@ -19,6 +21,7 @@ const InfoItem = ({ label, value }) => (
     <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 sm:w-40 shrink-0">
       {label}
     </span>
+
     <span className="text-sm font-medium text-slate-800 wrap-break-word">
       {value || "No disponible"}
     </span>
@@ -31,12 +34,15 @@ const DatosPersonales = ({ empleado }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 p-6">
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-slate-900 mb-2">Identidad</h3>
+        <h3 className="text-sm font-semibold text-slate-900 mb-2">
+          Identidad
+        </h3>
+
         <InfoItem
           label="Fecha de nacimiento"
           value={formatDate(datos.fechanacimiento)}
         />
-        {/* <InfoItem label="Género" value={datos.genero} /> */}
+
         <InfoItem label="Estado civil" value={datos.estadocivil} />
       </div>
 
@@ -44,6 +50,7 @@ const DatosPersonales = ({ empleado }) => {
         <h3 className="text-sm font-semibold text-slate-900 mb-2">
           Información de contacto
         </h3>
+
         <InfoItem label="Domicilio" value={datos.domicilio} />
         <InfoItem label="Teléfono" value={datos.telefono} />
         <InfoItem label="Correo" value={datos.correo} />
@@ -52,8 +59,31 @@ const DatosPersonales = ({ empleado }) => {
   );
 };
 
-export const ExpedienteTabsCard = ({ empleado, kardex }) => {
+export const ExpedienteTabsCard = ({ empleado, kardex, cuentaUsuario }) => {
   const [informationTab, setInformationTab] = useState(0);
+
+  const renderTabContent = () => {
+    switch (informationTab) {
+      case 0:
+        return <DatosPersonales empleado={empleado} />;
+
+      case 1:
+        return <KardexTable cursos={kardex?.cursos} />;
+
+      case 2:
+        return (
+          <div className="p-6">
+            {/* Aquí irá la información de la cuenta del usuario */}
+            <p className="text-sm text-slate-500">
+              Información de la cuenta de usuario.
+            </p>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
 
   return (
     <Paper
@@ -63,6 +93,8 @@ export const ExpedienteTabsCard = ({ empleado, kardex }) => {
       <Tabs
         value={informationTab}
         onChange={(_, newValue) => setInformationTab(newValue)}
+        variant="scrollable"
+        scrollButtons="auto"
         sx={{
           borderBottom: "1px solid #e2e8f0",
           px: 2,
@@ -81,18 +113,12 @@ export const ExpedienteTabsCard = ({ empleado, kardex }) => {
       >
         <Tab label="Datos personales" />
         <Tab label="Kardex" />
+        <Tab label="Cuenta usuario" />
       </Tabs>
 
       <Divider />
 
-      {informationTab === 0 ? (
-        <DatosPersonales empleado={empleado} />
-      ) : (
-        <div className="p-6">
-          {/* <KardexCard kardex={kardex} /> */}
-          <KardexTable cursos={kardex?.cursos} />
-        </div>
-      )}
+      {renderTabContent()}
     </Paper>
   );
 };

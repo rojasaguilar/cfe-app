@@ -163,7 +163,11 @@ export const EmpleadoViewPage = () => {
         />
       </section>
 
-      <ExpedienteTabsCard empleado={empleado} kardex={kardex} />
+      <ExpedienteTabsCard
+        empleado={empleado}
+        kardex={kardex}
+        cuentaUsuario={{ correo: empleado.correo, password: "1234" }}
+      />
 
       <EditEmpleadoModal
         open={isEditOpen}

@@ -95,6 +95,50 @@ export const createUser = async (userData) => {
   return newUser.rows[0];
 };
 
+export const createUserFromEmpleado = async (userData) => {
+  const { email, password, passwordConfirm } = userData;
+
+  if (!email || !password || !passwordConfirm)
+    throw new Error("Por favor, proporciona todos los datos requeridos.");
+
+  const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+  if (!strongPasswordRegex.test(password))
+    throw new AppError(
+      "auth_service",
+      "La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.",
+      400,
+    );
+
+  if (passwordConfirm !== password) throw new Error("Contraseñas no coinciden");
+
+  const db = Database.getInstance();
+
+  const usertExists = await db.query(
+    "SELECT usuarioId FROM cuenta_usuario WHERE email = $1",
+    [email],
+  );
+
+  if (usertExists.rowCount > 0)
+    throw new AppError(
+      "auth_service",
+      "El correo electrónico ya está registrado",
+      400,
+    );
+
+  const hashedPass = await bcrypt.hash(password, Number(envVars.SALT));
+
+  const newUser = await db.query(
+    `INSERT INTO cuenta_usuario (email, password, created_at)
+    VALUES ($1, $2, NOW())
+    RETURNING usuarioid,email,created_at
+    `,
+    [email, hashedPass],
+  );
+
+  return newUser.rows[0];
+};
+
 export const login = async (credentials) => {
   const { email, password } = credentials;
 

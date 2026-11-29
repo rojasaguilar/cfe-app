@@ -40,4 +40,7 @@ router.patch(
 
 router.get("/:empleadoId/kardex",empleadoController.getKardex);
 
+router.get("/:empleadoId/cuenta-usuario",empleadoController.getCuenta);
+
+
 export default router;

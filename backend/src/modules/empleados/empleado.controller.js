@@ -27,6 +27,25 @@ export const createEmpleado = catchAsync(async (req, res, next) => {
   });
 });
 
+export const getCuenta = catchAsync(async (req, res, next) => {
+  const { empleadoId } = req.params;
+
+  const cuenta = await empleadoService.getCuenta(empleadoId);
+
+  if (!cuenta) {
+    throw new AppError(
+      "empleado_service",
+      "Error al obtener cuenta de usuario. Intenta más tarde",
+      500,
+    );
+  }
+
+  res.status(201).json({
+    success: true,
+    data: cuenta,
+  });
+});
+
 export const getEmpleado = catchAsync(async (req, res, next) => {
   const { empleadoId } = req.params;
 
