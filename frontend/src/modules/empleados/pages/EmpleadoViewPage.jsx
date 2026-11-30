@@ -5,6 +5,7 @@ import {
   getEmpleado,
   updateEmpleado,
   getKardexEmpleado,
+  getCuentaUsuario,
 } from "../services/empleado.service";
 import { DatosGeneralesCard } from "../components/DatosGeneralesCard";
 import { BateriasCard } from "../components/BateriasCard";
@@ -25,6 +26,7 @@ export const EmpleadoViewPage = () => {
   const [bateriasError, setBateriasError] = useState(null);
   const [kardexError, setKardexError] = useState(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [cuentaUsuario, setCuentaUsuario] = useState({});
 
   const fetchEmpleado = useCallback(
     async (showSpinner = true) => {
@@ -44,21 +46,35 @@ export const EmpleadoViewPage = () => {
         const kardexResponse = await getKardexEmpleado(empleadoid);
         const kardexData = kardexResponse?.data ?? kardexResponse;
         setKardex(kardexData);
+
+        const cuentaResponse = await getCuentaUsuario(empleadoid);
+        const cuentaData = cuentaResponse?.data ?? cuentaResponse;
+        setCuentaUsuario(cuentaData);
         // } catch (bateriaErr) {
       } catch (err) {
         console.log(err.statusCode);
-        console.warn("Baterías no disponibles para el empleado:", err);
+
         if (err.comingFrom === "bateria_service") {
           setBaterias({});
           setBateriasError(
             err?.message || "Batería no disponible para este empleado.",
           );
+          console.warn("Baterías no disponibles para el empleado:", err);
         }
         if (err.comingFrom === "kardex_service") {
           setKardex([]);
           setKardexError(
             err?.message || "Kardex no disponible para este empleado.",
           );
+          console.warn("Kardex no disponible:", err);
+        }
+
+        if (err.comingFrom === "empleado_service") {
+          setCuentaUsuario({});
+          // setCuentaError(
+          //   err?.message || "Cuenta no disponible para este empleado.",
+          // );
+          console.warn("Cuenta no disponible:", err);
         }
       } finally {
         if (showSpinner) {
@@ -68,6 +84,8 @@ export const EmpleadoViewPage = () => {
     },
     [empleadoid],
   );
+
+  console.log(cuentaUsuario);
 
   useEffect(() => {
     let active = true;
@@ -166,7 +184,8 @@ export const EmpleadoViewPage = () => {
       <ExpedienteTabsCard
         empleado={empleado}
         kardex={kardex}
-        cuentaUsuario={{ correo: empleado.correo, password: "1234" }}
+        cuentaUsuario={cuentaUsuario}
+        onCuentaCreated={() => fetchEmpleado()}
       />
 
       <EditEmpleadoModal

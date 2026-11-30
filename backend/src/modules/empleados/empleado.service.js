@@ -1,6 +1,7 @@
 import { Database } from "../../config/Database.js";
 import { AppError } from "../../utils/error.js";
-
+import envVars from "./../../config/config.dotenv.js";
+import bcrypt from "bcrypt";
 // --- CREAR (Create) ---
 export const createEmpleado = async (empleadoData) => {
   const identificadorEmpleado = Object.hasOwn(empleadoData, "rpe")
@@ -36,6 +37,30 @@ export const getCuenta = async (empleadoId) => {
     throw new AppError(
       "empleado_service",
       "El empleado no tiene una cuenta existe",
+      404,
+    );
+
+  return cuenta.rows[0];
+};
+
+export const activateCuenta = async (empleadoId, data) => {
+  if (!empleadoId)
+    throw new AppError("empleado_service", "Proporciona un id de usuario", 409);
+
+  const db = Database.getInstance();
+
+  const hashedPass = await bcrypt.hash(data.password, Number(envVars.SALT));
+
+  const cuenta = await db.query(
+    `INSERT  INTO cuenta_usuario (empleadoid, email, password, rol)
+    VALUES ($1, $2, $3, $4)`,
+    [empleadoId, data.email, hashedPass, data.rol],
+  );
+
+  if (cuenta.rowCount === 0)
+    throw new AppError(
+      "empleado_service",
+      "No se pudo crear cuenta de usuario",
       404,
     );
 

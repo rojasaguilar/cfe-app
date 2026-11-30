@@ -291,46 +291,86 @@ export const getNecesidadById = async (necesidadId) => {
   return result.rows[0];
 };
 
-export const getAllPlanes = async (params = {}) => {
+export const getNecesidades = async () => {
   const db = Database.getInstance();
 
-  let baseQuery = "SELECT * FROM planCapacitacion";
-  const conditions = [];
-  const values = [];
-  let paramCounter = 1;
+  const result = await db.query(
+    `SELECT
+      n.necesidadid,
 
-  const camposPermitidos = [
-    "fechaApertura",
-    "fechaCierre",
-    "validoHasta",
-    "estado",
-  ];
+      jsonb_build_object(
+        'empleadoid', e.empleadoid,
+        'nombres', e.nombres,
+        'apellidos', e.apellidos
+      ) AS propuestapor,
 
-  // 3. Construcción dinámica de filtros
-  for (const [key, value] of Object.entries(params)) {
-    if (camposPermitidos.includes(key)) {
-      // Si el campo es 'nombre', podríamos querer una búsqueda parcial (ILIKE) en vez de coincidencia exacta
-      if (key === "nombre") {
-        conditions.push(`${key} ILIKE $${paramCounter}`);
-        values.push(`%${value}%`); // % permite buscar partes de la palabra
-      } else {
-        conditions.push(`${key} = $${paramCounter}`);
-        values.push(value);
-      }
-      paramCounter++;
-    }
-  }
+      jsonb_build_object(
+        'departamentoid', d.departamentoid,
+        'nombre', d.nombre
+      ) AS departamentoid,
 
-  if (conditions.length > 0) {
-    baseQuery += " WHERE " + conditions.join(" AND ");
-  }
+      n.tema,
+      n.fechapropuesta,
+      n.fechaenvio,
+      n.fecharesolucion,
+      n.resueltapor,
+      n.estado,
+      n.visibilidad,
+      n.aceptaaportes,
+      n.cursoasignadoid,
+      n.motivorechazo,
 
-  // baseQuery += " ORDER BY nombre ASC";
+      COALESCE(
+        (
+          SELECT jsonb_agg(DISTINCT jsonb_build_object(
+            'cursoid', c.cursoid,
+            'nombrecurso', c.nombre,
+            'codigocurso', c.codigocurso
+          ))
+          FROM aporte_necesidad an
+          INNER JOIN cursos_propuestos_necesidad cpn
+            ON cpn.aporteid = an.aporteid
+          INNER JOIN curso c
+            ON c.cursoid = cpn.cursoid
+          WHERE an.necesidadid = n.necesidadid
+        ),
+        '[]'::jsonb
+      ) AS cursos,
 
-  // 5. Ejecutar la consulta pasando el arreglo de valores de forma segura
-  const planes = await db.query(baseQuery, values);
+      COALESCE(
+        (
+          SELECT jsonb_agg(DISTINCT jsonb_build_object(
+            'empleadoid', ep.empleadoid,
+            'rpe', ep.rpe,
+            'rtt', ep.rtt,
+            'nombres', ep.nombres,
+            'apellidos', ep.apellidos,
+            'puesto', pu.nombrepuesto
+          ))
+          FROM aporte_necesidad an
+          INNER JOIN empleados_propuestos_necesidad epn
+            ON epn.aporteid = an.aporteid
+          INNER JOIN empleado ep
+            ON ep.empleadoid = epn.empleadoid
+          LEFT JOIN plaza pl
+            ON pl.plazaid = ep.plazaid
+          LEFT JOIN puesto pu
+            ON pu.puestoid = pl.puestoid
+          WHERE an.necesidadid = n.necesidadid
+        ),
+        '[]'::jsonb
+      ) AS empleados
 
-  return planes.rows;
+    FROM necesidad n
+    INNER JOIN empleado e
+      ON e.empleadoid = n.propuestapor
+    INNER JOIN departamento d
+      ON d.departamentoid = n.departamentoid
+
+    ORDER BY n.fechapropuesta DESC`,
+  );
+
+  return result.rows;
 };
 
 // --- ACTUALIZAR (Update) ---

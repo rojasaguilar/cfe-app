@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Divider, Paper, Tab, Tabs } from "@mui/material";
 import KardexTable from "./KardexTable";
+import { CuentaUsuario } from "./CuentaUsuario";
 
 const formatDate = (date) => {
   if (!date) return "No disponible";
@@ -34,9 +35,7 @@ const DatosPersonales = ({ empleado }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 p-6">
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-slate-900 mb-2">
-          Identidad
-        </h3>
+        <h3 className="text-sm font-semibold text-slate-900 mb-2">Identidad</h3>
 
         <InfoItem
           label="Fecha de nacimiento"
@@ -59,7 +58,7 @@ const DatosPersonales = ({ empleado }) => {
   );
 };
 
-export const ExpedienteTabsCard = ({ empleado, kardex, cuentaUsuario }) => {
+export const ExpedienteTabsCard = ({ empleado, kardex, cuentaUsuario, onCuentaCreated }) => {
   const [informationTab, setInformationTab] = useState(0);
 
   const renderTabContent = () => {
@@ -72,12 +71,7 @@ export const ExpedienteTabsCard = ({ empleado, kardex, cuentaUsuario }) => {
 
       case 2:
         return (
-          <div className="p-6">
-            {/* Aquí irá la información de la cuenta del usuario */}
-            <p className="text-sm text-slate-500">
-              Información de la cuenta de usuario.
-            </p>
-          </div>
+          <CuentaUsuario empleado={empleado} cuenta={cuentaUsuario} onCuentaCreated={onCuentaCreated} />
         );
 
       default:

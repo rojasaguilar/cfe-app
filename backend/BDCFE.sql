@@ -61,7 +61,7 @@ create table cuenta_usuario (
 	password VARCHAR(255) not null,
 	rol VARCHAR(50) default 'administrador',
 	ultimo_acceso TIMESTAMP with TIME zone,
-	created_at TIMESTAMP with TIME zone,
+	created_at TIMESTAMP with TIME zone default  NOW(),
 	passwordChangedAt TIMESTAMP with TIME zone,
 	activo boolean default true	
 );

@@ -38,15 +38,15 @@ export const getNecesidad = catchAsync(async (req, res, next) => {
 });
 
 // --- OBTENER TODOS ---
-export const getAllPlanes = catchAsync(async (req, res, next) => {
+export const getNecesidades = catchAsync(async (req, res, next) => {
   const params = req.query;
 
-  const planes = await necesidadService.getAllPlanes(params);
+  const necesidades = await necesidadService.getNecesidades(params);
 
   res.status(200).json({
     success: true,
-    results: planes.length,
-    data: planes,
+    results: necesidades.length,
+    data: necesidades,
   });
 });
 

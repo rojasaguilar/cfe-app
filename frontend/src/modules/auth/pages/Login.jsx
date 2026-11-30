@@ -24,7 +24,7 @@ export const Login = () => {
 
       console.log("la data", data);
       setUser(data.user);
-      navigate("/organigrama");
+      navigate("/home");
     } catch (err) {
       setError(err.message);
     } finally {

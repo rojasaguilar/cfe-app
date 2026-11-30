@@ -40,9 +40,23 @@ export const getCuenta = catchAsync(async (req, res, next) => {
     );
   }
 
+  console.log(cuenta);
+
   res.status(201).json({
     success: true,
     data: cuenta,
+  });
+});
+
+export const activateCuenta = catchAsync(async (req, res, next) => {
+  const { empleadoId } = req.params;
+  const data = req.body;
+
+  await empleadoService.activateCuenta(empleadoId, data);
+
+  res.status(201).json({
+    success: true,
+    message: "cuenta activada correctamente",
   });
 });
 

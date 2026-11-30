@@ -1,8 +1,6 @@
 // src/services/auth.service.js
-import { api } from "../../../services/api.js";
-import { AppError } from "./../../../utils/AppError.js";
-import { updateEmpleadoSchema } from "../dtos/update.empleado.dto.js";
-import { createEmpleadoSchema } from "./../dtos/create.empleado.dto.js";
+import { api } from "./../../services/api.js";
+import { AppError } from "./../../utils/AppError.js";
 
 export const getNecesidades = async () => {
   try {

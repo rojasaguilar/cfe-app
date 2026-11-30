@@ -5,7 +5,7 @@ import { AppError } from "../../utils/error.js";
 export const signup = catchAsync(async (req, res, next) => {
   const data = req.body;
 
-  const newAccount = await authService.createUser({
+  await authService.createUser({
     email: data.email,
     password: data.password,
     passwordConfirm: data.passwordConfirm,
@@ -81,7 +81,6 @@ export const restrictTo = (...roles) => {
 };
 
 export const getMe = (req, res) => {
-
   res.status(200).json({
     success: true,
     data: { user: req.user },

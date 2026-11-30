@@ -73,6 +73,12 @@ export const Layout = () => {
       label: "Plan de capacitacion",
       href: "/planes-capacitacion",
     },
+    {
+      id: "necesidad",
+      icon: CalendarCheck,
+      label: "Necesidades",
+      href: "/necesidades",
+    },
   ];
 
   return (

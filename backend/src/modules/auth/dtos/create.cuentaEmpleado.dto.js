@@ -2,9 +2,9 @@ import { z } from "zod";
 
 export const createCuentaUsuarioSchema = z
   .strictObject({
-    empleadoId: z.uuidv4({
-      error: "Formato de empleadoId inválido",
-    }),
+    // empleadoId: z.uuidv4({
+    //   error: "Formato de empleadoId inválido",
+    // }),
 
     email: z.email({
       error: "Formato de correo inválido",
@@ -28,7 +28,7 @@ export const createCuentaUsuarioSchema = z
         "Debe contener al menos una letra y un número",
       ),
 
-    rol: z.enum(["administrador", "jefe-departamento"]),
+    rol: z.enum(["administrador", "jefe-departamento", "empleado"]),
   })
   .refine((data) => data.password === data.passwordConfirm, {
     error: "Las contraseñas no coinciden",

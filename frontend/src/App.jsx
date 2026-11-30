@@ -15,6 +15,7 @@ import { BateriasPage } from "./modules/baterias/pages/BateriasPage";
 import { SSEProvider } from "./context/SSEContext";
 import { PlanTab } from "./modules/planCapacitacion/components/PlanTab";
 import { PlanesCapacitacionPage } from "./modules/planCapacitacion/pages/PlanesCapacitacionPage";
+import { NecesidadesPage } from "./modules/necesidades/pages/NecesidadesPage";
 
 function App() {
   return (
@@ -60,6 +61,7 @@ function App() {
 
                 <Route path="/cursos" element={<CursosPage />} />
                 <Route path="/baterias" element={<BateriasPage />} />
+                <Route path="/necesidades" element={<NecesidadesPage />} />
                 <Route
                   path="/planes-capacitacion"
                   element={<PlanesCapacitacionPage />}

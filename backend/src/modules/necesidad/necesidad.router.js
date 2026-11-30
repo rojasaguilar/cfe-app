@@ -10,10 +10,10 @@ router.use(protect);
 
 router
   .route("/")
-  // .get(
-  //   restrictTo("administrador", "jefe-departamento"),
-  //   necesidadController.getAllNecesidades,
-  // )
+  .get(
+    restrictTo("administrador", "jefe-departamento"),
+    necesidadController.getNecesidades,
+  )
   .post(
     restrictTo("administrador", "jefe-departamento"),
     validate(createNecesidadSchema),

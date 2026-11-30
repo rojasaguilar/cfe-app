@@ -6,6 +6,7 @@ import { protect, restrictTo } from "../auth/auth.controller.js";
 import { validate } from "../../middlewares/validate.data.js";
 import { createEmpleadoSchema } from "./dtos/create.empleado.dto.js";
 import { updateEmpleadoSchema } from "./dtos/update.empleado.dto.js";
+import { createCuentaUsuarioSchema } from "../auth/dtos/create.cuentaEmpleado.dto.js";
 
 const router = express.Router();
 
@@ -38,9 +39,14 @@ router.patch(
   empleadoController.assignPlaza,
 );
 
-router.get("/:empleadoId/kardex",empleadoController.getKardex);
+router.get("/:empleadoId/kardex", empleadoController.getKardex);
 
-router.get("/:empleadoId/cuenta-usuario",empleadoController.getCuenta);
-
+router.get("/:empleadoId/cuenta-usuario", empleadoController.getCuenta);
+router.post(
+  "/:empleadoId/cuenta-usuario",
+  restrictTo("administrador"),
+  validate(createCuentaUsuarioSchema),
+  empleadoController.activateCuenta,
+);
 
 export default router;
