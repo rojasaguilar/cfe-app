@@ -8,7 +8,7 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador"), depaController.getAllDepas)
+  .get(restrictTo("administrador", 'jefe-departamento'), depaController.getAllDepas)
   .post(depaController.createDepa);
 
 router

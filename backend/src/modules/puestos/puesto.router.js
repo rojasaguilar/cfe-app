@@ -8,7 +8,7 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador"), puestoController.getAllPuestos)
+  .get(restrictTo("administrador", 'jefe-departamento'), puestoController.getAllPuestos)
   .post(restrictTo("administrador"), puestoController.createPuesto);
 
 router

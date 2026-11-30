@@ -8,7 +8,7 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador"), plazaController.getAllPlazas)
+  .get(restrictTo("administrador", 'jefe-departamento'), plazaController.getAllPlazas)
   .post(restrictTo("administrador"), plazaController.createPlaza);
 
 router

@@ -10,7 +10,7 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador"), cursoController.getAllCursos)
+  .get(restrictTo("administrador", 'jefe-departamento'), cursoController.getAllCursos)
   .post(
     restrictTo("administrador"),
     validate(createCursoSchema),

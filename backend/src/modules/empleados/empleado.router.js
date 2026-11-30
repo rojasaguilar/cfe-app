@@ -14,7 +14,7 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador"), empleadoController.getAllEmpleados)
+  .get(restrictTo("administrador", 'jefe-departamento'), empleadoController.getAllEmpleados)
   .post(
     restrictTo("administrador"),
     validate(createEmpleadoSchema),

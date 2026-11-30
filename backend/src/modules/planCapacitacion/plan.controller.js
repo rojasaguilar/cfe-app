@@ -34,6 +34,28 @@ export const getPlanById = catchAsync(async (req, res, next) => {
   });
 });
 
+export const getOfertasByPlanId = catchAsync(async (req, res, next) => {
+  const { planId } = req.params;
+
+  const ofertas = await planService.getOfertasByPlanId(planId);
+
+  res.status(200).json({
+    success: true,
+    data: ofertas,
+  });
+});
+
+export const getAportesByPlanId = catchAsync(async (req, res, next) => {
+  const { planId } = req.params;
+
+  const aportes = await planService.getAportesByPlanId(planId);
+
+  res.status(200).json({
+    success: true,
+    data: aportes,
+  });
+});
+
 // --- OBTENER TODOS ---
 export const getAllPlanes = catchAsync(async (req, res, next) => {
   const params = req.query;

@@ -20,7 +20,14 @@ router
     planController.createPlan,
   );
 
-router.route("/:planId").get(planController.getPlanById);
+router
+  .route("/:planId")
+  .get(
+    restrictTo("administrador", "jefe-departamento"),
+    planController.getPlanById,
+  );
+router.get("/:planId/ofertas", planController.getOfertasByPlanId);
+router.get("/:planId/aportes", planController.getAportesByPlanId);
 //   .patch(restrictTo("administrador"), planController.updatePlaza)
 //   .delete(restrictTo("administrador"), planController.deletePlaza);
 

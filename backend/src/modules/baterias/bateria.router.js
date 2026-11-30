@@ -11,7 +11,7 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador"), bateriaController.getAllBaterias)
+  .get(restrictTo("administrador", 'jefe-departamento'), bateriaController.getAllBaterias)
   .post(
     restrictTo("administrador"),
     validate(createBateriaSchema),

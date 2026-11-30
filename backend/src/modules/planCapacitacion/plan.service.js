@@ -251,7 +251,7 @@ export const getPlanById = async (planId) => {
 
         'aportesAprobados', (
           SELECT COUNT(*)
-          FROM aportes_plancapacitacion a
+          FROM aportes_planCapacitacion a
           WHERE a.planId = p.planId
             AND a.estado = 'APROBADA'
         ),
@@ -271,9 +271,61 @@ export const getPlanById = async (planId) => {
     `,
     [planId],
   );
-  console.log(result.rows);
 
   return result.rows[0] ?? null;
+};
+
+export const getOfertasByPlanId = async (planId) => {
+  const db = Database.getInstance();
+
+  const result = await db.query(
+    `
+    SELECT
+      c.cursoId,
+      c.codigoCurso,
+      c.nombre AS nombrecurso,
+      c.tipoCurso,
+      c.horasPracticas,
+      c.horasTeoria,
+      c.generaDC3,
+
+      COUNT(o.ofertaId)::INTEGER AS totalofertas,
+
+      jsonb_agg(
+        jsonb_build_object(
+          'ofertaid', o.ofertaId,
+          'consecutivo', o.consecutivo,
+          'cenac', o.ubicacion,
+          'fechainicio', o.fechaInicio,
+          'fechatermino', o.fechaTermino,
+          'duracion', o.duracion,
+          'modalidad', o.modalidad,
+          'inscritos', o.inscritos,
+          'capacidad', o.capacidad,
+          'estado', o.estadoOferta,
+          'lleno', COALESCE(
+            o.inscritos >= o.capacidad,
+            FALSE
+          )
+        )
+        ORDER BY o.fechaInicio, o.ubicacion
+      ) AS ofertas
+
+    FROM oferta_planCapacitacion o
+
+    INNER JOIN curso c
+      ON c.cursoId = o.cursoId
+
+    WHERE o.planId = $1
+
+    GROUP BY c.cursoId
+
+    ORDER BY c.nombre, c.codigoCurso
+    `,
+    [planId],
+  );
+
+  return result.rows;
 };
 
 export const getAllPlanes = async (params = {}) => {
@@ -316,6 +368,62 @@ export const getAllPlanes = async (params = {}) => {
   const planes = await db.query(baseQuery, values);
 
   return planes.rows;
+};
+
+export const getAportesByPlanId = async (planId) => {
+  const db = Database.getInstance();
+
+  const result = await db.query(
+    `
+    SELECT
+      a.aporteId,
+      a.planId,
+
+      jsonb_build_object(
+        'departamentoid', d.departamentoId,
+        'nombre', d.nombre
+      ) AS departamento,
+
+      jsonb_build_object(
+        'empleadoid', e.empleadoId,
+        'nombres', e.nombres,
+        'apellidos', e.apellidos
+      ) AS responsable,
+
+      a.fechaCreacion,
+      a.fechaEnvio,
+      a.fechaRevision,
+      a.estado,
+      a.motivoRechazo,
+
+      (
+        SELECT COUNT(DISTINCT ace.cursoId)::INTEGER
+        FROM aportacion_cursos_empleados ace
+        WHERE ace.aporteId = a.aporteId
+      ) AS totalcursos,
+
+      (
+        SELECT COUNT(DISTINCT ace.empleadoId)::INTEGER
+        FROM aportacion_cursos_empleados ace
+        WHERE ace.aporteId = a.aporteId
+      ) AS totalempleados
+
+    FROM aportes_planCapacitacion a
+
+    INNER JOIN departamento d
+      ON d.departamentoId = a.departamentoId
+
+    INNER JOIN empleado e
+      ON e.empleadoId = a.responsableId
+
+    WHERE a.planId = $1
+
+    ORDER BY d.nombre
+    `,
+    [planId],
+  );
+
+  return result.rows;
 };
 
 // --- ACTUALIZAR (Update) ---
