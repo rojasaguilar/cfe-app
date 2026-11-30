@@ -1,4 +1,4 @@
-import { formatDate } from "../utils/ofertaExcel.utils.js";
+import { formatDate } from "../../../utils/ofertaExcel.utils.js";
 import { OfertaOcupacion } from "./OfertaOcupacion.jsx";
 
 export const OfertaCursoDetalle = ({ curso }) => {

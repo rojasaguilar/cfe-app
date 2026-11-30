@@ -5,6 +5,10 @@ create table departamento (
 	activo boolean default true
 );
 
+DELETE FROM plancapacitacion;
+delete from aportes_plancapacitacion;
+DELETE FROM oferta_plancapacitacion;
+
 create table PUESTO (
 	puestoId UUID primary key default gen_random_uuid(),
 	nombrePuesto varchar(50) not null,
@@ -194,6 +198,99 @@ where
             )
         )
 );
+
+CREATE TABLE oferta_planCapacitacion (
+    ofertaId UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    planId UUID NOT NULL
+        REFERENCES planCapacitacion(planId),
+
+    cursoId UUID NOT NULL
+        REFERENCES curso(cursoId),
+
+    consecutivo INTEGER NOT NULL,
+
+    ubicacion VARCHAR(60) NOT NULL,
+
+    fechaInicio DATE NOT NULL,
+
+    fechaTermino DATE NOT NULL,
+
+    duracion SMALLINT NOT NULL
+        CHECK (duracion > 0),
+
+    modalidad VARCHAR(40)
+        CHECK (modalidad IN (
+            'PRESENCIAL',
+            'DISTANCIA (S)',
+            'DISTANCIA (A)',
+            'VIDEOCONFERENCIA (S)',
+            'B-LEARNING (S)',
+            'SITIO',
+            'MIXTO  (VIDEOCONF / DISTANCIA) (S)'
+        )),
+
+    inscritos INTEGER
+        CHECK (inscritos >= 0),
+
+    capacidad INTEGER
+        CHECK (capacidad > 0),
+
+    estadoOferta VARCHAR(50),
+
+    CONSTRAINT uq_oferta_plan_consecutivo
+        UNIQUE (planId, ubicacion, consecutivo),
+
+    CONSTRAINT chk_oferta_fechas
+        CHECK (fechaTermino >= fechaInicio),
+
+    CONSTRAINT chk_oferta_disponibilidad
+        CHECK (
+            capacidad IS NULL
+            OR inscritos IS NULL
+            OR inscritos < capacidad
+        )
+);
+
+ALTER TABLE oferta_planCapacitacion
+DROP CONSTRAINT oferta_plancapacitacion_modalidad_check;
+
+ALTER TABLE oferta_planCapacitacion
+ADD CONSTRAINT chk_oferta_modalidad
+CHECK (
+    modalidad IN (
+        'PRESENCIAL',
+        'DISTANCIA (S)',
+        'DISTANCIA (A)',
+        'VIDEOCONFERENCIA (S)',
+        'B-LEARNING (S)',
+        'SITIO',
+        'MIXTO (VIDEOCONF / DISTANCIA) (S)'
+    )
+);
+
+ALTER TABLE curso
+    ALTER COLUMN horasPracticas DROP NOT NULL,
+    ALTER COLUMN horasTeoria DROP NOT NULL,
+    ALTER COLUMN generaDC3 DROP NOT NULL,
+    ALTER COLUMN tipoCurso SET DEFAULT 'PENDIENTE';
+
+    ALTER TABLE curso
+ADD CONSTRAINT chk_curso_informacion_completa
+CHECK (
+    tipoCurso = 'PENDIENTE'
+    OR (
+        horasPracticas IS NOT NULL
+        AND horasTeoria IS NOT NULL
+        AND generaDC3 IS NOT NULL
+    )
+);
+
+CREATE INDEX idx_oferta_plan_curso
+ON oferta_planCapacitacion(planId, cursoId);
+
+CREATE INDEX idx_oferta_curso
+ON oferta_planCapacitacion(cursoId);
 
 create table aportes_planCapacitacion(
 	aporteId UUID primary key default gen_random_uuid(),

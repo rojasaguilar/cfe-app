@@ -1,6 +1,7 @@
 // src/services/auth.service.js
 import { api } from "./../../services/api.js";
 import { AppError } from "./../../utils/AppError.js";
+import { createPlanSchema } from "./dtos/createPlan.dto.js";
 // import { updateEmpleadoSchema } from "../dtos/update.empleado.dto.js";
 // import { createEmpleadoSchema } from "./../dtos/create.empleado.dto.js";
 
@@ -67,25 +68,28 @@ export const getPlanes = async () => {
 //   }
 // };
 
-// export const createEmpleado = async (data) => {
-//   try {
-//     const resultData = createEmpleadoSchema.safeParse(data);
+export const createPlan = async (data) => {
+  const resultData = createPlanSchema.safeParse(data);
 
-//     if (!resultData.success) throw new Error(resultData.error);
+  if (!resultData.success) {
+    throw resultData.error;
+  }
 
-//     const response = await api.post("/empleados", resultData.data);
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
+  try {
+    const response = await api.post("/planes", resultData.data);
 
+    return response.data;
+  } catch (error) {
+    if (error.response) {
+      throw new Error(
+        error.response.data?.message ||
+          "Error de servidor, intenta de nuevo más tarde",
+      );
+    }
+
+    throw new Error("Error de conexión al servidor");
+  }
+};
 // export const assignEmpleado = async (empleadoId, plazaId) => {
 //   try {
 //     const response = await api.patch(`/empleados/${empleadoId}/assign`, {

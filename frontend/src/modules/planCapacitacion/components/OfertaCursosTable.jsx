@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { normalizeSearch } from "../utils/ofertaExcel.utils.js";
+import { normalizeSearch } from "../../../utils/ofertaExcel.utils.js";
 
 const PAGE_SIZE = 15;
 

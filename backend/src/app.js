@@ -24,7 +24,7 @@ import envVars from "./config/config.dotenv.js";
 
 const app = express();
 
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 app.use(morgan("dev"));
 
@@ -35,6 +35,8 @@ app.use(
     credentials: true, // Permite el paso de cookies
   }),
 );
+
+app.use("/api/v1/planes", express.json({ limit: "10mb" }));
 
 // Montar el router bajo el prefijo '/api/v1/auth'
 app.use("/api/v1/auth", authRouter);

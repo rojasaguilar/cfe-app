@@ -1,4 +1,4 @@
-import { isOfertaLlena } from "../utils/separarOfertas.js";
+import { isOfertaLlena } from "../../../utils/separarOfertas.js";
 
 export const OfertaOcupacion = ({ oferta }) => {
   const { inscritos, capacidad } = oferta;

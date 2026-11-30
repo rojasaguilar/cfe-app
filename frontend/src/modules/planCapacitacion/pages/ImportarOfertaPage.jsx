@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
-import { Modal } from "./../components/Modal.jsx";
+import { Modal } from "../../../components/Modal.jsx";
 
 import { OfertaExcelUploader } from "../components/OfertaExcelUploader.jsx";
 import { OfertaResumen } from "../components/OfertaResumen.jsx";
@@ -8,10 +8,10 @@ import { OfertaCursosTable } from "../components/OfertaCursosTable.jsx";
 import { OfertaCursoDetalle } from "../components/OfertaCursoDetalle.jsx";
 import { OfertaTabs } from "../components/OfertaTabs.jsx";
 
-import { procesarOfertaExcel } from "../services/ofertaExcel.service.js";
-import { separarOfertas } from "../utils/separarOfertas.js";
+import { procesarOfertaExcel } from "../../../services/ofertaExcel.service.js";
+import { separarOfertas } from "../../../utils/separarOfertas.js";
 
-export const ImportarOfertaPage = () => {
+export const ImportarOfertaPage = ({ onOfertaChange, embedded = false }) => {
   const [resultado, setResultado] = useState(null);
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState(null);
@@ -19,19 +19,13 @@ export const ImportarOfertaPage = () => {
   const [activeTab, setActiveTab] = useState("DISPONIBLES");
 
   // Separar las ofertas sin modificar el resultado original
-  const {
-    disponibles,
-    llenos,
-    totalDisponibles,
-    totalLlenos,
-  } = useMemo(
+  const { disponibles, llenos, totalDisponibles, totalLlenos } = useMemo(
     () => separarOfertas(resultado?.cursos ?? []),
     [resultado],
   );
 
   // Determinar qué cursos mostrar en la tabla
-  const cursosVisibles =
-    activeTab === "DISPONIBLES" ? disponibles : llenos;
+  const cursosVisibles = activeTab === "DISPONIBLES" ? disponibles : llenos;
 
   const cenacsVisibles = useMemo(
     () =>
@@ -93,9 +87,9 @@ export const ImportarOfertaPage = () => {
 
   const canExport = Boolean(
     resultado &&
-      totalDisponibles > 0 &&
-      resultado.errores.length === 0 &&
-      !loading,
+    totalDisponibles > 0 &&
+    resultado.errores.length === 0 &&
+    !loading,
   );
 
   const handlePreviewJSON = () => {
@@ -145,10 +139,40 @@ export const ImportarOfertaPage = () => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  useEffect(() => {
+    if (!onOfertaChange) return;
+
+    if (
+      !resultado ||
+      resultado.errores.length > 0 ||
+      totalDisponibles === 0 ||
+      loading
+    ) {
+      onOfertaChange(null);
+      return;
+    }
+
+    onOfertaChange({
+      archivo: resultado.archivo,
+      cursos: disponibles,
+      resumen: {
+        totalCursos: disponibles.length,
+        totalOfertas: totalDisponibles,
+        totalLlenos,
+      },
+    });
+  }, [
+    resultado,
+    disponibles,
+    totalDisponibles,
+    totalLlenos,
+    loading,
+    onOfertaChange,
+  ]);
+
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
-
         {/* Encabezado institucional */}
         <header className="relative overflow-hidden rounded-2xl bg-[#006B45] p-8 text-white">
           <div className="pointer-events-none absolute -right-16 -top-24 h-80 w-80 rounded-full border-[45px] border-white/5" />
@@ -163,8 +187,8 @@ export const ImportarOfertaPage = () => {
             </h1>
 
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-emerald-100">
-              Integra la programación de los centros de capacitación
-              en un concentrado único de cursos, fechas y modalidades.
+              Integra la programación de los centros de capacitación en un
+              concentrado único de cursos, fechas y modalidades.
             </p>
           </div>
         </header>
@@ -184,10 +208,7 @@ export const ImportarOfertaPage = () => {
             active={Boolean(resultado)}
           />
 
-          <ProcessStep
-            number="03"
-            title="Confirmar importación"
-          />
+          <ProcessStep number="03" title="Confirmar importación" />
         </section>
 
         {/* Carga del archivo */}
@@ -204,7 +225,6 @@ export const ImportarOfertaPage = () => {
 
             {/* Resumen de disponibilidad */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
               <article className="flex items-center gap-4 rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-[#006B45]">
                   <svg
@@ -262,7 +282,6 @@ export const ImportarOfertaPage = () => {
                   </p>
                 </div>
               </article>
-
             </section>
 
             {/* Errores detectados */}
@@ -286,9 +305,7 @@ export const ImportarOfertaPage = () => {
                         {error.hoja} · Fila {error.fila}
                       </p>
 
-                      <p className="mt-1 text-slate-600">
-                        {error.mensaje}
-                      </p>
+                      <p className="mt-1 text-slate-600">{error.mensaje}</p>
                     </div>
                   ))}
                 </div>
@@ -299,8 +316,7 @@ export const ImportarOfertaPage = () => {
             {resultado.advertencias.length > 0 && (
               <details className="rounded-xl border border-amber-200 bg-amber-50 p-5">
                 <summary className="cursor-pointer text-sm font-semibold text-amber-800">
-                  {resultado.advertencias.length} advertencias
-                  de importación
+                  {resultado.advertencias.length} advertencias de importación
                 </summary>
 
                 <div className="mt-4 max-h-48 space-y-2 overflow-y-auto">
@@ -340,9 +356,9 @@ export const ImportarOfertaPage = () => {
                   </p>
 
                   <p className="mt-1 text-xs leading-relaxed text-amber-700">
-                    Estas ofertas alcanzaron o superaron su capacidad
-                    máxima. Se conservan únicamente para consulta y
-                    no serán incluidas en el JSON exportado.
+                    Estas ofertas alcanzaron o superaron su capacidad máxima. Se
+                    conservan únicamente para consulta y no serán incluidas en
+                    el JSON exportado.
                   </p>
                 </div>
               </div>
@@ -358,8 +374,8 @@ export const ImportarOfertaPage = () => {
                   </p>
 
                   <p className="mt-1 text-xs leading-relaxed text-emerald-700">
-                    Se incluyen las ofertas con lugares disponibles y
-                    aquellas cuya capacidad no está especificada.
+                    Se incluyen las ofertas con lugares disponibles y aquellas
+                    cuya capacidad no está especificada.
                   </p>
                 </div>
               </div>
@@ -394,8 +410,7 @@ export const ImportarOfertaPage = () => {
             )}
 
             {/* Acciones finales */}
-            <section className="rounded-xl border border-emerald-200 bg-white shadow-sm">
-
+            {/* <section className="rounded-xl border border-emerald-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-4 p-5">
                 <div>
                   <h3 className="font-semibold text-slate-800">
@@ -447,28 +462,17 @@ export const ImportarOfertaPage = () => {
                   </button>
                 </div>
               )}
-
-            </section>
+            </section> */}
           </>
         )}
       </div>
 
-      {modal && (
-        <Modal
-          {...modal}
-          onClose={() => setModal(null)}
-        />
-      )}
+      {modal && <Modal {...modal} onClose={() => setModal(null)} />}
     </main>
   );
 };
 
-const ProcessStep = ({
-  number,
-  title,
-  active = false,
-  completed = false,
-}) => (
+const ProcessStep = ({ number, title, active = false, completed = false }) => (
   <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:text-left">
     <span
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
@@ -484,9 +488,7 @@ const ProcessStep = ({
 
     <span
       className={`text-xs font-semibold ${
-        active || completed
-          ? "text-[#006B45]"
-          : "text-slate-400"
+        active || completed ? "text-[#006B45]" : "text-slate-400"
       }`}
     >
       {title}

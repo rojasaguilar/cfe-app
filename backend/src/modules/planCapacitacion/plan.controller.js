@@ -23,14 +23,14 @@ export const createPlan = catchAsync(async (req, res, next) => {
 });
 
 // --- OBTENER UNO ---
-export const getPlaza = catchAsync(async (req, res, next) => {
-  const { puestoId } = req.params;
+export const getPlanById = catchAsync(async (req, res, next) => {
+  const { planId } = req.params;
 
-  const puesto = await planService.getPlaza(puestoId);
+  const plan = await planService.getPlanById(planId);
 
   res.status(200).json({
     success: true,
-    data: puesto,
+    data: plan,
   });
 });
 

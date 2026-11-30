@@ -20,9 +20,7 @@ router
     planController.createPlan,
   );
 
-// router
-//   .route("/:planId")
-//   .get(planController.getPlaza)
+router.route("/:planId").get(planController.getPlanById);
 //   .patch(restrictTo("administrador"), planController.updatePlaza)
 //   .delete(restrictTo("administrador"), planController.deletePlaza);
 

@@ -9,39 +9,271 @@ import { getPuesto } from "../puestos/puesto.service.js";
 export const createPlan = async (planData) => {
   const db = Database.getInstance();
 
-  const newPlan = await db.query(
-    `INSERT INTO planCapacitacion (validoHasta)
-     VALUES ($1)
-     RETURNING *`,
-    [planData.validoHasta],
-  );
+  const result = await db.transaction(async (client) => {
+    // ==========================================
+    // 1. CREAR CURSOS FALTANTES EN EL CATÁLOGO
+    // ==========================================
 
-  if (newPlan.rowCount > 0) {
-    eventEmitter.emit("plan.created", newPlan.rows[0]);
+    const cursosNuevos = await db.query(
+      `
+        INSERT INTO curso (
+          codigoCurso,
+          nombre,
+          tipoCurso
+        )
+        SELECT
+          c.codigocurso,
+          c.nombrecurso,
+          'PENDIENTE'
+        FROM jsonb_to_recordset($1::jsonb) AS c(
+          codigocurso TEXT,
+          nombrecurso TEXT
+        )
+        ON CONFLICT (codigoCurso)
+        DO NOTHING
+        RETURNING
+          cursoId,
+          codigoCurso,
+          nombre,
+          tipoCurso
+      `,
+      [JSON.stringify(planData.cursos)],
+      client,
+    );
+
+    // ==========================================
+    // 2. CREAR PLAN DE CAPACITACIÓN
+    // ==========================================
+
+    const newPlan = await db.query(
+      `
+        INSERT INTO planCapacitacion (
+          validoHasta
+        )
+        VALUES ($1)
+        RETURNING *
+      `,
+      [planData.validoHasta],
+      client,
+    );
+
+    const plan = newPlan.rows[0];
+
+    // ==========================================
+    // 3. TRANSFORMAR JSON DE OFERTAS
+    // ==========================================
+
+    const ofertas = planData.cursos.flatMap((curso) =>
+      curso.ofertas.map((oferta) => ({
+        ...oferta,
+        codigocurso: curso.codigocurso,
+      })),
+    );
+
+    // ==========================================
+    // 4. INSERTAR OFERTAS DEL PLAN
+    // ==========================================
+
+    const ofertasInsertadas = await db.query(
+      `
+        INSERT INTO oferta_planCapacitacion (
+          planId,
+          cursoId,
+          consecutivo,
+          ubicacion,
+          fechaInicio,
+          fechaTermino,
+          duracion,
+          modalidad,
+          inscritos,
+          capacidad,
+          estadoOferta
+        )
+        SELECT
+          $1::uuid,
+          c.cursoId,
+          o.consecutivo,
+          o.cenac,
+          o.fechainicio,
+          o.fechatermino,
+          o.duracion,
+          o.modalidad,
+          o.inscritos,
+          o.capacidad,
+          o.estado
+        FROM jsonb_to_recordset($2::jsonb) AS o(
+          codigocurso TEXT,
+          consecutivo INTEGER,
+          cenac TEXT,
+          fechainicio DATE,
+          fechatermino DATE,
+          duracion SMALLINT,
+          modalidad TEXT,
+          inscritos INTEGER,
+          capacidad INTEGER,
+          estado TEXT
+        )
+        INNER JOIN curso c
+          ON c.codigoCurso = o.codigocurso
+      `,
+      [plan.planid, JSON.stringify(ofertas)],
+      client,
+    );
+
+    // Verificar que no se perdieron registros
+    if (ofertasInsertadas.rowCount !== ofertas.length) {
+      throw new Error(
+        "No fue posible registrar todas las ofertas de capacitación",
+      );
+    }
+
+    // ==========================================
+    // 5. CREAR APORTACIONES POR DEPARTAMENTO
+    // ==========================================
+
+    // const aportes = await db.query(
+    //   `
+    //     INSERT INTO aportes_planCapacitacion (
+    //       planId,
+    //       departamentoId,
+    //       responsableId
+    //     )
+    //     SELECT
+    //       $1::uuid,
+    //       d.departamentoId,
+    //       d.responsableId
+    //     FROM departamento d
+    //     INNER JOIN empleado e
+    //       ON e.empleadoId = d.responsableId
+    //     WHERE d.activo = TRUE
+    //       AND e.activo = TRUE
+    //     RETURNING
+    //       aporteId,
+    //       departamentoId,
+    //       responsableId,
+    //       estado
+    //   `,
+    //   [plan.planid],
+    //   client,
+    // );
+
+    // ==========================================
+    // 6. CONSTRUIR RESPUESTA
+    // ==========================================
+
+    return {
+      plan,
+
+      resumen: {
+        totalCursos: planData.cursos.length,
+
+        cursosNuevos: cursosNuevos.rowCount,
+
+        cursosExistentes: planData.cursos.length - cursosNuevos.rowCount,
+
+        totalOfertas: ofertasInsertadas.rowCount,
+
+        // aportesCreados: aportes.rowCount,
+      },
+
+      cursosPendientesClasificacion: cursosNuevos.rows,
+    };
+  });
+
+  // ==========================================
+  // 7. EMITIR EVENTO DESPUÉS DEL COMMIT
+  // ==========================================
+
+  try {
+    eventEmitter.emit("plan.created", result.plan);
+  } catch (error) {
+    console.error("Error al emitir plan.created:", error);
   }
 
-  return newPlan.rows[0];
+  return result;
 };
 
 // --- LEER UNO (Read) ---
-export const getPlaza = async (plazaId) => {
-  if (!plazaId)
-    throw new AppError(
-      "plaza_service",
-      "Por favor, ingresa todos los campos",
-      404,
-    );
-
+export const getPlanById = async (planId) => {
   const db = Database.getInstance();
 
-  const plaza = await db.query("SELECT * FROM plaza WHERE plazaid = $1", [
-    plazaId,
-  ]);
+  const result = await db.query(
+    `
+    SELECT
+      p.*,
 
-  if (plaza.rowCount === 0)
-    throw new AppError("plaza_service", "El puesto no existe", 404);
+      jsonb_build_object(
+        'totalCursos', (
+          SELECT COUNT(DISTINCT o.cursoId)
+          FROM oferta_planCapacitacion o
+          WHERE o.planId = p.planId
+        ),
 
-  return plaza.rows[0];
+        'totalOfertas', (
+          SELECT COUNT(*)
+          FROM oferta_planCapacitacion o
+          WHERE o.planId = p.planId
+        ),
+
+        'totalCenacs', (
+          SELECT COUNT(DISTINCT o.ubicacion)
+          FROM oferta_planCapacitacion o
+          WHERE o.planId = p.planId
+        ),
+
+        'cursosPendientes', (
+          SELECT COUNT(DISTINCT c.cursoId)
+          FROM oferta_planCapacitacion o
+          INNER JOIN curso c ON c.cursoId = o.cursoId
+          WHERE o.planId = p.planId
+            AND c.tipoCurso = 'PENDIENTE'
+        ),
+
+        'totalAportes', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+        ),
+
+        'aportesBorrador', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'BORRADOR'
+        ),
+
+        'aportesEnviados', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'ENVIADA'
+        ),
+
+        'aportesAprobados', (
+          SELECT COUNT(*)
+          FROM aportes_plancapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'APROBADA'
+        ),
+
+        'aportesRechazados', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'RECHAZADA'
+        )
+
+      ) AS resumen
+
+    FROM planCapacitacion p
+
+    WHERE p.planId = $1
+    `,
+    [planId],
+  );
+  console.log(result.rows);
+
+  return result.rows[0] ?? null;
 };
 
 export const getAllPlanes = async (params = {}) => {

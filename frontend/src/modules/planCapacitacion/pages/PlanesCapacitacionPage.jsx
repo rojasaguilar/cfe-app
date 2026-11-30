@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
   Accordion,
@@ -23,6 +24,7 @@ import { getPlanes } from "../plan.service.js";
 import { PlanCard } from "../components/PlanCard/PlanCard.jsx";
 
 export const PlanesCapacitacionPage = () => {
+    const navigate = useNavigate();
   const [planes, setPlanes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -64,7 +66,7 @@ export const PlanesCapacitacionPage = () => {
     );
 
   const handleOpenPlan = () => {
-    // Abrir modal de creación del plan
+    navigate("nuevo");
   };
 
   const handleSelectPlan = (planId) => {
@@ -102,7 +104,7 @@ export const PlanesCapacitacionPage = () => {
             disableElevation
             startIcon={<Plus size={19} />}
             onClick={handleOpenPlan}
-            disabled={loading || Boolean(error) || Boolean(planActivo)}
+            // disabled={loading || Boolean(error) || Boolean(planActivo)}
             sx={{
               textTransform: "none",
               fontWeight: 600,
