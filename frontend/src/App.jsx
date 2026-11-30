@@ -16,6 +16,7 @@ import { SSEProvider } from "./context/SSEContext";
 import { PlanTab } from "./modules/planCapacitacion/components/PlanTab";
 import { PlanesCapacitacionPage } from "./modules/planCapacitacion/pages/PlanesCapacitacionPage";
 import { NecesidadesPage } from "./modules/necesidades/pages/NecesidadesPage";
+import { ImportarOfertaPage } from "./pages/ImportarOfertaPage";
 
 function App() {
   return (
@@ -67,6 +68,7 @@ function App() {
                   element={<PlanesCapacitacionPage />}
                 />
               </Route>
+              <Route path="/cargar" element={<ImportarOfertaPage />} />
             </Route>
 
             {/* Ruta Catch-all (404) para cualquier URL que no exista */}
