@@ -115,7 +115,7 @@ export const NecesidadesPage = () => {
               </p>
             </div>
 
-            <button
+            {/* <button
               type="button"
               onClick={fetchNecesidades}
               disabled={loading}
@@ -123,7 +123,7 @@ export const NecesidadesPage = () => {
             >
               <span className={loading ? "animate-spin" : ""}>↻</span>
               Actualizar
-            </button>
+            </button> */}
           </div>
         </header>
 

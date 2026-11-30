@@ -187,7 +187,7 @@ const InfoItem = ({ label, value }) => (
       {label}
     </p>
 
-    <p className="mt-1 break-words text-xs font-semibold capitalize text-slate-700">
+    <p className="mt-1 wrap-break-word text-xs font-semibold capitalize text-slate-700">
       {value || "Sin registrar"}
     </p>
   </div>
