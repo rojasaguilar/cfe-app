@@ -18,6 +18,7 @@ import { PlanesCapacitacionPage } from "./modules/planCapacitacion/pages/PlanesC
 import { NecesidadesPage } from "./modules/necesidades/pages/NecesidadesPage";
 import { ImportarOfertaPage } from "./modules/planCapacitacion/pages/ImportarOfertaPage";
 import { CrearPlanPage } from "./modules/planCapacitacion/pages/CrearPlanPage";
+import { PlanDetallePage } from "./modules/planCapacitacion/pages/PlanDetallePage";
 
 function App() {
   return (
@@ -64,13 +65,20 @@ function App() {
                 <Route path="/cursos" element={<CursosPage />} />
                 <Route path="/baterias" element={<BateriasPage />} />
                 <Route path="/necesidades" element={<NecesidadesPage />} />
-                <Route
+                {/* <Route
                   path="/planes-capacitacion"
                   element={<PlanesCapacitacionPage />}
                 />
-                  <Route path="/planes-capacitacion/nuevo" element={<CrearPlanPage />} />
+                  <Route path="/planes-capacitacion/nuevo" element={<CrearPlanPage />} /> */}
+
+                <Route path="planes-capacitacion">
+                  <Route index element={<PlanesCapacitacionPage />} />
+
+                  <Route path="nuevo" element={<CrearPlanPage />} />
+
+                  <Route path=":planId" element={<PlanDetallePage />} />
+                </Route>
               </Route>
-            
             </Route>
 
             {/* Ruta Catch-all (404) para cualquier URL que no exista */}

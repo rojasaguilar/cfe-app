@@ -1,7 +1,7 @@
 import { isOfertaLlena } from "../../../utils/separarOfertas.js";
 
 export const OfertaOcupacion = ({ oferta }) => {
-  const { inscritos, capacidad } = oferta;
+  const { inscritos, capacidad, fechainicio, fechatermino } = oferta;
 
   const lleno = isOfertaLlena(oferta);
 
@@ -127,7 +127,7 @@ export const OfertaOcupacion = ({ oferta }) => {
       </div>
 
       <p
-        className={`mt-2 text-xs font-medium ${
+        className={`text-xs font-medium ${
           lleno ? "text-amber-700" : "text-emerald-700"
         }`}
       >

@@ -24,7 +24,7 @@ import { getPlanes } from "../plan.service.js";
 import { PlanCard } from "../components/PlanCard/PlanCard.jsx";
 
 export const PlanesCapacitacionPage = () => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
   const [planes, setPlanes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -36,14 +36,12 @@ export const PlanesCapacitacionPage = () => {
     try {
       const response = await getPlanes();
 
-      setPlanes(
-        Array.isArray(response?.data) ? response.data : []
-      );
+      setPlanes(Array.isArray(response?.data) ? response.data : []);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Error al cargar los planes de capacitación"
+          : "Error al cargar los planes de capacitación",
       );
     } finally {
       setLoading(false);
@@ -54,29 +52,23 @@ export const PlanesCapacitacionPage = () => {
     fetchPlanes();
   }, [fetchPlanes]);
 
-  const planActivo = planes.find(
-    (plan) => plan.estado === "ABIERTO"
-  );
+  const planActivo = planes.find((plan) => plan.estado === "ABIERTO");
 
   const planesAnteriores = planes
     .filter((plan) => plan.estado !== "ABIERTO")
-    .sort(
-      (a, b) =>
-        new Date(b.fechaapertura) - new Date(a.fechaapertura)
-    );
+    .sort((a, b) => new Date(b.fechaapertura) - new Date(a.fechaapertura));
 
   const handleOpenPlan = () => {
     navigate("nuevo");
   };
 
   const handleSelectPlan = (planId) => {
-    // Navegar al detalle del plan
-    console.log(planId);
+    // console.log("hello");
+    navigate(planId);
   };
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-8 p-6">
-
       {/* Encabezado de página */}
       <header className="space-y-5 border-b border-slate-200 pb-6">
         <div>
@@ -93,8 +85,8 @@ export const PlanesCapacitacionPage = () => {
           </h1>
 
           <p className="mt-2 text-sm text-slate-500">
-            Administra los periodos de planificación y consulta
-            el historial de planes de capacitación.
+            Administra los periodos de planificación y consulta el historial de
+            planes de capacitación.
           </p>
         </div>
 
@@ -131,10 +123,7 @@ export const PlanesCapacitacionPage = () => {
           role="status"
           className="flex min-h-64 flex-col items-center justify-center gap-4"
         >
-          <CircularProgress
-            size={30}
-            sx={{ color: "#047857" }}
-          />
+          <CircularProgress size={30} sx={{ color: "#047857" }} />
 
           <p className="text-sm font-medium text-slate-500">
             Cargando planes de capacitación...
@@ -148,9 +137,7 @@ export const PlanesCapacitacionPage = () => {
           <div className="flex items-center gap-2 text-rose-700">
             <AlertCircle size={20} />
 
-            <h3 className="font-semibold">
-              No se pudieron cargar los planes
-            </h3>
+            <h3 className="font-semibold">No se pudieron cargar los planes</h3>
           </div>
 
           <p className="text-sm text-rose-600">{error}</p>
@@ -192,10 +179,7 @@ export const PlanesCapacitacionPage = () => {
 
             {planActivo ? (
               <div className="w-full max-w-xl ">
-                <PlanCard
-                  plan={planActivo}
-                  onClick={handleSelectPlan}
-                />
+                <PlanCard plan={planActivo} onClick={handleSelectPlan} />
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center">
@@ -208,8 +192,8 @@ export const PlanesCapacitacionPage = () => {
                 </h3>
 
                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
-                  Apertura un nuevo plan de capacitación para
-                  iniciar un periodo de planificación.
+                  Apertura un nuevo plan de capacitación para iniciar un periodo
+                  de planificación.
                 </p>
 
                 <Button

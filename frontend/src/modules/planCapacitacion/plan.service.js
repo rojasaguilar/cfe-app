@@ -22,52 +22,6 @@ export const getPlanes = async () => {
   }
 };
 
-// export const getEmpleado = async (empleadoId) => {
-//   try {
-//     const response = await api.get(`/empleados/${empleadoId}`);
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
-
-// export const getKardexEmpleado = async (empleadoId) => {
-//   try {
-//     const response = await api.get(`/empleados/${empleadoId}/kardex`);
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
-
-// export const getBateriaByEmpleado = async (empleadoId) => {
-//   try {
-//     const response = await api.get(`/empleados/${empleadoId}/baterias`);
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new AppError(
-//         error.response.data.comingFrom,
-//         error.response.data.error.message,
-//         error.response.data.error.statusCode,
-//       );
-//     }
-//     throw new AppError("server", "Error de conexión al servidor", 500);
-//   }
-// };
-
 export const createPlan = async (data) => {
   const resultData = createPlanSchema.safeParse(data);
 
@@ -90,91 +44,29 @@ export const createPlan = async (data) => {
     throw new Error("Error de conexión al servidor");
   }
 };
-// export const assignEmpleado = async (empleadoId, plazaId) => {
-//   try {
-//     const response = await api.patch(`/empleados/${empleadoId}/assign`, {
-//       plazaId: plazaId,
-//     });
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
 
-// export const deactivateDepartamento = async (departamentoId) => {
-//   try {
-//     const response = await api.delete(`/departamentos/${departamentoId}`);
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
+const consultarPlan = async (endpoint) => {
+  try {
+    const response = await api.get(endpoint);
 
-// export const activateDepartamento = async (departamentoId) => {
-//   try {
-//     const response = await api.patch(`/departamentos/${departamentoId}`, {
-//       activo: true,
-//     });
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    throw new Error(
+      error.response?.data?.message ||
+        "No fue posible consultar la información del plan",
+    );
+  }
+};
 
-// export const updateEmpleado = async (empeladoId, data) => {
-//   try {
-//     const resultData = updateEmpleadoSchema.safeParse(data);
+export const getPlanById = async (planId) => {
+  return consultarPlan(`/planes/${planId}`);
+};
 
-//     if (!resultData.success) throw new Error(resultData.error);
+export const getOfertasByPlanId = async (planId) => {
+  return consultarPlan(`/planes/${planId}/ofertas`);
+};
 
-//     const response = await api.patch(
-//       `/empleados/${empeladoId}`,
-//       resultData.data,
-//     );
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new Error(
-//         error.response.data.message ||
-//           "Error de servidor, intenta de nuevo mas tarde",
-//       );
-//     }
-//     throw new Error("Error de conexión al servidor");
-//   }
-// };
-
-// export const getOrganigrama = async (departamentoId) => {
-//   try {
-//     const response = await api.get(
-//       `/departamentos/${departamentoId}/organigrama`,
-//     );
-//     return response.data; // Devuelve el JSON de tu backend
-//   } catch (error) {
-//     if (error.response) {
-//       throw new AppError(
-//         error.response.data.comingFrom,
-//         error.response.data.message,
-//         error.response.data.statusCode,
-//       );
-//     }
-//     throw new AppError("server", "Error de conexión al servidor", 500);
-//   }
-// };
+export const getAportesByPlanId = async (planId) => {
+  return consultarPlan(`/planes/${planId}/aportes`);
+};

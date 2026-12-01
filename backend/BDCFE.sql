@@ -492,3 +492,74 @@ CREATE TABLE necesidad_visibilidad (
 
     PRIMARY KEY (necesidadId, departamentoId)
 );
+
+ SELECT
+      p.*,
+
+      jsonb_build_object(
+        'totalCursos', (
+          SELECT COUNT(DISTINCT o.cursoId)
+          FROM oferta_planCapacitacion o
+          WHERE o.planId = p.planId
+        ),
+
+        'totalOfertas', (
+          SELECT COUNT(*)
+          FROM oferta_planCapacitacion o
+          WHERE o.planId = p.planId
+        ),
+
+        'totalCenacs', (
+          SELECT COUNT(DISTINCT o.ubicacion)
+          FROM oferta_planCapacitacion o
+          WHERE o.planId = p.planId
+        ),
+
+        'cursosPendientes', (
+          SELECT COUNT(DISTINCT c.cursoId)
+          FROM oferta_planCapacitacion o
+          INNER JOIN curso c ON c.cursoId = o.cursoId
+          WHERE o.planId = p.planId
+            AND c.tipoCurso = 'PENDIENTE'
+        ),
+
+        'totalAportes', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+        ),
+
+        'aportesBorrador', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'BORRADOR'
+        ),
+
+        'aportesEnviados', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'ENVIADA'
+        ),
+
+        'aportesAprobados', (
+          SELECT COUNT(*)
+          FROM aportes_plancapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'APROBADA'
+        ),
+
+        'aportesRechazados', (
+          SELECT COUNT(*)
+          FROM aportes_planCapacitacion a
+          WHERE a.planId = p.planId
+            AND a.estado = 'RECHAZADA'
+        )
+
+      ) AS resumen
+
+    FROM planCapacitacion p
+
+    WHERE p.planid = '1675075b-c38a-417c-a842-a89d5bdeb938'
+
