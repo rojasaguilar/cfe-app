@@ -253,6 +253,10 @@ CREATE TABLE oferta_planCapacitacion (
 );
 
 ALTER TABLE oferta_planCapacitacion
+ADD CONSTRAINT uq_oferta_plan
+UNIQUE (ofertaId, planId);
+
+ALTER TABLE oferta_planCapacitacion
 DROP CONSTRAINT oferta_plancapacitacion_modalidad_check;
 
 ALTER TABLE oferta_planCapacitacion
@@ -347,11 +351,31 @@ check (
 )
 );
 
-create table aportacion_cursos_empleados (
-	aporteId UUID not null references aportes_planCapacitacion(aporteId),
-	empleadoId uuid not null references empleado(empleadoId),
-	cursoId uuid not null references curso(cursoId),
-	constraint pk_aportacion_cursos_empleados primary key (aporteId, empleadoId, cursoId)
+ALTER TABLE aportes_planCapacitacion
+ADD CONSTRAINT uq_aporte_plan
+UNIQUE (aporteId, planId);
+
+CREATE TABLE aportacion_cursos_empleados (
+    aporteId UUID NOT NULL,
+
+    planId UUID NOT NULL,
+
+    empleadoId UUID NOT NULL
+        REFERENCES empleado(empleadoId),
+
+    ofertaId UUID NOT NULL,
+
+    CONSTRAINT pk_aportacion_cursos_empleados
+        PRIMARY KEY (aporteId, empleadoId, ofertaId),
+
+    CONSTRAINT fk_aportacion_aporte_plan
+        FOREIGN KEY (aporteId, planId)
+        REFERENCES aportes_planCapacitacion(aporteId, planId)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_aportacion_oferta_plan
+        FOREIGN KEY (ofertaId, planId)
+        REFERENCES oferta_planCapacitacion(ofertaId, planId)
 );
 
 CREATE TABLE necesidad (
