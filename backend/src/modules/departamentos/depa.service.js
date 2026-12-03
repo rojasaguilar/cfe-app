@@ -5,8 +5,6 @@ import { AppError } from "../../utils/error.js";
 export const createDepa = async (depaData) => {
   const { nombre, responsableId } = depaData;
 
-  
-
   if (!nombre)
     throw new AppError(
       "depa_service",
@@ -51,7 +49,28 @@ export const getDepa = async (departamentoId) => {
   const db = Database.getInstance();
 
   const depa = await db.query(
-    "SELECT * FROM departamento WHERE departamentoId = $1",
+    `SELECT
+        d.departamentoid,
+        d.nombre,
+        d.activo,
+
+        CASE
+          WHEN e.empleadoid IS NOT NULL THEN
+            jsonb_build_object(
+              'empleadoid', e.empleadoid,
+              'nombres', e.nombres,
+              'apellidos', e.apellidos,
+              'rpe', e.rpe,
+              'rtt', e.rtt
+            )
+          ELSE NULL
+        END AS responsable
+
+      FROM departamento d
+      LEFT JOIN empleado e
+        ON e.empleadoid = d.responsableid
+
+      WHERE d.departamentoid = $1`,
     [departamentoId],
   );
 
