@@ -14,7 +14,10 @@ router.use(protect);
 
 router
   .route("/")
-  .get(restrictTo("administrador", 'jefe-departamento'), empleadoController.getAllEmpleados)
+  .get(
+    restrictTo("administrador", "jefe-departamento"),
+    empleadoController.getAllEmpleados,
+  )
   .post(
     restrictTo("administrador"),
     validate(createEmpleadoSchema),
@@ -47,6 +50,12 @@ router.post(
   restrictTo("administrador"),
   validate(createCuentaUsuarioSchema),
   empleadoController.activateCuenta,
+);
+
+router.get(
+  "/departamento/:empleadoId",
+  restrictTo("jefe-departamento"),
+  empleadoController.getAllEmpleadosFromDepartamento,
 );
 
 export default router;

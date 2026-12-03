@@ -19,6 +19,8 @@ import { NecesidadesPage } from "./modules/necesidades/pages/NecesidadesPage";
 import { ImportarOfertaPage } from "./modules/planCapacitacion/pages/ImportarOfertaPage";
 import { CrearPlanPage } from "./modules/planCapacitacion/pages/CrearPlanPage";
 import { PlanDetallePage } from "./modules/planCapacitacion/pages/PlanDetallePage";
+import AporteBuilder from "./modules/aportes/components/AporteBuilder";
+import { CreateAportePage } from "./modules/aportes/pages/CreateAportePage";
 
 function App() {
   return (
@@ -77,6 +79,10 @@ function App() {
                   <Route path="nuevo" element={<CrearPlanPage />} />
 
                   <Route path=":planId" element={<PlanDetallePage />} />
+                  <Route
+                    path=":planId/crear-aporte"
+                    element={<CreateAportePage />}
+                  />
                 </Route>
               </Route>
             </Route>

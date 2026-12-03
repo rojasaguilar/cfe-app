@@ -1,4 +1,9 @@
 const modalStyles = {
+  success: {
+    icon: "✓",
+    color: "bg-emerald-100 text-emerald-600",
+    button: "bg-[#006B45] hover:bg-emerald-800",
+  },
   error: {
     icon: "✕",
     color: "bg-red-100 text-red-600",

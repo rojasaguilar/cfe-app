@@ -131,6 +131,49 @@ export const getAllEmpleados = async (params = {}) => {
   return empleados.rows;
 };
 
+export const getAllEmpleadosFromDepartamento = async (params = {}) => {
+  const db = Database.getInstance();
+
+  let baseQuery = "SELECT * FROM empleado";
+  const conditions = [];
+  const values = [];
+  let paramCounter = 1;
+
+  const camposPermitidos = [
+    "nombres",
+    "apellidos",
+    "nombrePuesto",
+    "empleadoId",
+    "activo",
+  ];
+
+  // 3. Construcción dinámica de filtros
+  for (const [key, value] of Object.entries(params)) {
+    if (camposPermitidos.includes(key)) {
+      // Si el campo es 'nombre', podríamos querer una búsqueda parcial (ILIKE) en vez de coincidencia exacta
+      if (key === "nombre") {
+        conditions.push(`${key} ILIKE $${paramCounter}`);
+        values.push(`%${value}%`); // % permite buscar partes de la palabra
+      } else {
+        conditions.push(`${key} = $${paramCounter}`);
+        values.push(value);
+      }
+      paramCounter++;
+    }
+  }
+
+  if (conditions.length > 0) {
+    baseQuery += " WHERE " + conditions.join(" AND ");
+  }
+
+  baseQuery += " ORDER BY nombres ASC";
+
+  // 5. Ejecutar la consulta pasando el arreglo de valores de forma segura
+  const empleados = await db.query(baseQuery, values);
+
+  return empleados.rows;
+};
+
 const validarMinimo18Anios = (fechaStr) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fechaStr).trim());
   if (!match) {

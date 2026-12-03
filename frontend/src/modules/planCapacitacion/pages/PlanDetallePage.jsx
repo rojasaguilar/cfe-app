@@ -34,6 +34,8 @@ import { PlanAportesTable } from "../components/PlanDetalle/PlanAportesTable.jsx
 // Componentes existentes
 import { OfertaCursosTable } from "../components/OfertaCursosTable.jsx";
 import { OfertaCursoDetalle } from "../components/OfertaCursoDetalle.jsx";
+// import AporteBuilder from "../../aportes/components/AporteBuilder.jsx";
+// import AporteCatalogo from "../../aportes/components/AporteCataologo.jsx";
 
 export const PlanDetallePage = () => {
   const navigate = useNavigate();
@@ -50,6 +52,18 @@ export const PlanDetallePage = () => {
   const [error, setError] = useState(null);
 
   const [reload, setReload] = useState(0);
+
+  const ofertas = useMemo(() => {
+    return cursos.flatMap((curso) =>
+      curso.ofertas.map((oferta) => ({
+        ...oferta,
+        cursoid: curso.cursoid,
+        codigocurso: curso.codigocurso,
+        nombrecurso: curso.nombrecurso,
+        ubicacion: oferta.ubicacion ?? oferta.cenac,
+      })),
+    );
+  }, [cursos]);
 
   // Consultar información del plan
   useEffect(() => {

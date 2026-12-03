@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 
 import { Button, LinearProgress } from "@mui/material";
+import { useAuth } from "../../../../context/AuthContext";
+import { Navigate, useNavigate } from "react-router-dom";
 
 import { DateItem } from "./DateItem";
 
@@ -45,6 +47,14 @@ export const PlanCard = ({ plan, onClick }) => {
   if (!plan) return null;
 
   const { planid, fechaapertura, fechacierre, validohasta, estado } = plan;
+  const navigate = useNavigate();
+
+  const { user, isLoading } = useAuth();
+  // console.log("el usuario de auth", user.user);
+
+  const rol = user?.user?.rol;
+
+  // console.log(rol);
 
   const isOpen = estado === "ABIERTO";
   const config = estados[estado] ?? estados.CERRADO;
@@ -173,33 +183,63 @@ export const PlanCard = ({ plan, onClick }) => {
 
       {/* Acciones */}
       <div className="mt-auto pt-2">
-        <Button
-          fullWidth
-          disableElevation
-          variant={isOpen ? "contained" : "outlined"}
-          endIcon={<ArrowRight size={18} />}
-          onClick={() => onClick?.(planid)}
-          sx={{
-            ...buttonStyles,
-            ...(isOpen
-              ? {
-                  backgroundColor: "#047857",
-                  "&:hover": {
-                    backgroundColor: "#065f46",
-                  },
-                }
-              : {
-                  color: "#475569",
-                  borderColor: "#cbd5e1",
-                  "&:hover": {
-                    borderColor: "#94a3b8",
-                    backgroundColor: "#f8fafc",
-                  },
-                }),
-          }}
-        >
-          {isOpen ? "Gestionar plan" : "Consultar plan"}
-        </Button>
+        {rol === "administrador" ? (
+          <Button
+            fullWidth
+            disableElevation
+            variant={isOpen ? "contained" : "outlined"}
+            endIcon={<ArrowRight size={18} />}
+            onClick={() => onClick?.(planid)}
+            sx={{
+              ...buttonStyles,
+              ...(isOpen
+                ? {
+                    backgroundColor: "#047857",
+                    "&:hover": {
+                      backgroundColor: "#065f46",
+                    },
+                  }
+                : {
+                    color: "#475569",
+                    borderColor: "#cbd5e1",
+                    "&:hover": {
+                      borderColor: "#94a3b8",
+                      backgroundColor: "#f8fafc",
+                    },
+                  }),
+            }}
+          >
+            {isOpen ? "Gestionar plan" : "Consultar plan"}
+          </Button>
+        ) : (
+          <Button
+            fullWidth
+            disableElevation
+            variant={isOpen ? "contained" : "outlined"}
+            endIcon={<ArrowRight size={18} />}
+            onClick={() => navigate(`${planid}/crear-aporte`)}
+            sx={{
+              ...buttonStyles,
+              ...(isOpen
+                ? {
+                    backgroundColor: "#047857",
+                    "&:hover": {
+                      backgroundColor: "#065f46",
+                    },
+                  }
+                : {
+                    color: "#475569",
+                    borderColor: "#cbd5e1",
+                    "&:hover": {
+                      borderColor: "#94a3b8",
+                      backgroundColor: "#f8fafc",
+                    },
+                  }),
+            }}
+          >
+            Aportar a plan de capacitacion
+          </Button>
+        )}
       </div>
     </article>
   );

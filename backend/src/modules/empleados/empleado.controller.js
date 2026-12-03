@@ -83,6 +83,19 @@ export const getAllEmpleados = catchAsync(async (req, res, next) => {
   });
 });
 
+
+export const getAllEmpleadosFromDepartamento = catchAsync(async (req, res, next) => {
+  const params = req.query;
+
+  const empleados = await empleadoService.getAllEmpleadosFromDepartamento(params);
+
+  res.status(200).json({
+    success: true,
+    results: empleados.length,
+    data: empleados,
+  });
+});
+
 export const updateEmpleado = catchAsync(async (req, res, next) => {
   const { empleadoId } = req.params;
 

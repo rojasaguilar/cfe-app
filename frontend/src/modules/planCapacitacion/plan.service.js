@@ -1,4 +1,5 @@
 // src/services/auth.service.js
+import { createAporteSchema } from "../aportes/createAporte.dto.js";
 import { api } from "./../../services/api.js";
 import { AppError } from "./../../utils/AppError.js";
 import { createPlanSchema } from "./dtos/createPlan.dto.js";
@@ -69,4 +70,27 @@ export const getOfertasByPlanId = async (planId) => {
 
 export const getAportesByPlanId = async (planId) => {
   return consultarPlan(`/planes/${planId}/aportes`);
+};
+
+//aportes
+export const createAporte = async (planId, data) => {
+  const resultData = createAporteSchema.safeParse(data);
+
+  if (!resultData.success) {
+    throw resultData.error;
+  }
+
+  try {
+    const response = await api.post(
+      `/planes/${planId}/aportes`,
+      resultData.data,
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    throw new Error(
+      error.response?.data?.message || "No fue posible generar la aportación",
+    );
+  }
 };
