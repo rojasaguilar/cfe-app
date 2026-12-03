@@ -3,6 +3,7 @@ import * as planController from "./plan.controller.js";
 import { protect, restrictTo } from "../auth/auth.controller.js";
 import { validate } from "../../middlewares/validate.data.js";
 import { createPlanSchema } from "./dtos/create.plan.dto.js";
+import { createAporteSchema } from "./dtos/createAporte.dto.js";
 
 const router = express.Router();
 
@@ -27,7 +28,15 @@ router
     planController.getPlanById,
   );
 router.get("/:planId/ofertas", planController.getOfertasByPlanId);
-router.get("/:planId/aportes", planController.getAportesByPlanId);
+router
+  .route("/:planId/aportes")
+  .get(restrictTo("administrador"), planController.getAportesByPlanId)
+  .post(
+    restrictTo("jefe-departamento"),
+    validate(createAporteSchema),
+    planController.createAporte,
+  );
+
 //   .patch(restrictTo("administrador"), planController.updatePlaza)
 //   .delete(restrictTo("administrador"), planController.deletePlaza);
 

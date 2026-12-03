@@ -56,6 +56,19 @@ export const getAportesByPlanId = catchAsync(async (req, res, next) => {
   });
 });
 
+export const createAporte = catchAsync(async (req, res, next) => {
+  const { planId } = req.params;
+  const data = req.body;
+  const { empleadoid } = req.user;
+
+  const aporte = await planService.createAporte(planId, empleadoid, data);
+
+  res.status(200).json({
+    success: true,
+    data: aporte,
+  });
+});
+
 // --- OBTENER TODOS ---
 export const getAllPlanes = catchAsync(async (req, res, next) => {
   const params = req.query;

@@ -396,17 +396,10 @@ export const getAportesByPlanId = async (planId) => {
       a.estado,
       a.motivoRechazo,
 
-      (
-        SELECT COUNT(DISTINCT ace.cursoId)::INTEGER
-        FROM aportacion_cursos_empleados ace
-        WHERE ace.aporteId = a.aporteId
-      ) AS totalcursos,
-
-      (
-        SELECT COUNT(DISTINCT ace.empleadoId)::INTEGER
-        FROM aportacion_cursos_empleados ace
-        WHERE ace.aporteId = a.aporteId
-      ) AS totalempleados
+      resumen.totalcursos,
+      resumen.totalofertas,
+      resumen.totalempleados,
+      resumen.totalasignaciones
 
     FROM aportes_planCapacitacion a
 
@@ -416,6 +409,28 @@ export const getAportesByPlanId = async (planId) => {
     INNER JOIN empleado e
       ON e.empleadoId = a.responsableId
 
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(DISTINCT o.cursoId)::INTEGER
+          AS totalcursos,
+
+        COUNT(DISTINCT ace.ofertaId)::INTEGER
+          AS totalofertas,
+
+        COUNT(DISTINCT ace.empleadoId)::INTEGER
+          AS totalempleados,
+
+        COUNT(*)::INTEGER
+          AS totalasignaciones
+
+      FROM aportacion_cursos_empleados ace
+
+      INNER JOIN oferta_planCapacitacion o
+        ON o.ofertaId = ace.ofertaId
+
+      WHERE ace.aporteId = a.aporteId
+    ) resumen ON TRUE
+
     WHERE a.planId = $1
 
     ORDER BY d.nombre
@@ -424,6 +439,229 @@ export const getAportesByPlanId = async (planId) => {
   );
 
   return result.rows;
+};
+
+export const createAporte = async (planId, responsableId, aporteData) => {
+  const db = Database.getInstance();
+
+  const { enviar, ofertas } = aporteData;
+
+  const estado = enviar ? "ENVIADA" : "BORRADOR";
+
+  return await db.transaction(async (client) => {
+    // 1. Verificar que el plan existe y está abierto
+
+    const planResult = await db.query(
+      `
+      SELECT
+        planId,
+        estado,
+        validoHasta > NOW() AS vigente
+      FROM planCapacitacion
+      WHERE planId = $1
+      FOR SHARE
+      `,
+      [planId],
+      client,
+    );
+
+    if (planResult.rowCount === 0) {
+      throw Object.assign(new Error("El plan de capacitación no existe"), {
+        status: 404,
+      });
+    }
+
+    const plan = planResult.rows[0];
+
+    if (plan.estado !== "ABIERTO" || !plan.vigente) {
+      throw Object.assign(
+        new Error("El plan no está disponible para aportaciones"),
+        { status: 409 },
+      );
+    }
+
+    // 2. Obtener el departamento del responsable
+
+    const departamentoResult = await db.query(
+      `
+      SELECT d.departamentoId
+      FROM departamento d
+      WHERE d.responsableId = $1
+      FOR SHARE
+      `,
+      [responsableId],
+      client,
+    );
+
+    if (departamentoResult.rowCount === 0) {
+      throw Object.assign(
+        new Error("El usuario no es responsable de un departamento"),
+        { status: 403 },
+      );
+    }
+
+    if (departamentoResult.rowCount > 1) {
+      throw Object.assign(
+        new Error("El usuario es responsable de múltiples departamentos"),
+        { status: 409 },
+      );
+    }
+
+    const departamentoId = departamentoResult.rows[0].departamentoid;
+
+    // 3. Extraer identificadores únicos
+
+    const ofertasId = ofertas.map((oferta) => oferta.ofertaId);
+
+    const empleadosId = [
+      ...new Set(ofertas.flatMap((oferta) => oferta.empleados)),
+    ];
+
+    // 4. Validar que las ofertas pertenecen al plan
+
+    if (ofertasId.length > 0) {
+      const ofertasResult = await db.query(
+        `
+        SELECT ofertaId
+        FROM oferta_planCapacitacion
+        WHERE planId = $1
+          AND ofertaId = ANY($2::UUID[])
+        FOR SHARE
+        `,
+        [planId, ofertasId],
+        client,
+      );
+
+      if (ofertasResult.rowCount !== ofertasId.length) {
+        throw Object.assign(
+          new Error("Una o más ofertas no existen o no pertenecen al plan"),
+          { status: 422 },
+        );
+      }
+    }
+
+    // 5. Validar que los empleados pertenecen al departamento
+
+    if (empleadosId.length > 0) {
+      const empleadosResult = await db.query(
+        `
+        SELECT e.empleadoId
+        FROM empleado e
+
+        INNER JOIN plaza p
+          ON p.plazaId = e.plazaId
+
+        WHERE p.departamentoId = $1
+          AND e.empleadoId = ANY($2::UUID[])
+
+        FOR SHARE OF e, p
+        `,
+        [departamentoId, empleadosId],
+        client,
+      );
+
+      if (empleadosResult.rowCount !== empleadosId.length) {
+        throw Object.assign(
+          new Error(
+            "Uno o más empleados no existen o no pertenecen al departamento",
+          ),
+          { status: 422 },
+        );
+      }
+    }
+
+    // 6. Crear la cabecera de la aportación
+
+    const aporteResult = await db.query(
+      `
+  INSERT INTO aportes_planCapacitacion (
+    planId,
+    departamentoId,
+    responsableId,
+    estado,
+    fechaEnvio
+  )
+  VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    CASE
+      WHEN $5::BOOLEAN THEN NOW()
+      ELSE NULL
+    END
+  )
+  ON CONFLICT (planId, departamentoId)
+  DO NOTHING
+  RETURNING *
+  `,
+      [planId, departamentoId, responsableId, estado, enviar],
+      client,
+    );
+
+    if (aporteResult.rowCount === 0) {
+      throw Object.assign(
+        new Error(
+          "El departamento ya cuenta con una aportación para este plan",
+        ),
+        { status: 409 },
+      );
+    }
+
+    const aporte = aporteResult.rows[0];
+
+    // 7. Preparar los detalles de la aportación
+
+    const detalles = ofertas.flatMap((oferta) =>
+      oferta.empleados.map((empleadoId) => ({
+        ofertaId: oferta.ofertaId,
+        empleadoId,
+      })),
+    );
+
+    // 8. Insertar los detalles de manera masiva
+
+    if (detalles.length > 0) {
+      await db.query(
+        `
+        INSERT INTO aportacion_cursos_empleados (
+          aporteId,
+          planId,
+          empleadoId,
+          ofertaId
+        )
+        SELECT
+          $1::UUID,
+          $2::UUID,
+          detalle.empleadoId,
+          detalle.ofertaId
+
+        FROM UNNEST(
+          $3::UUID[],
+          $4::UUID[]
+        ) AS detalle(empleadoId, ofertaId)
+        `,
+        [
+          aporte.aporteid,
+          planId,
+          detalles.map((detalle) => detalle.empleadoId),
+          detalles.map((detalle) => detalle.ofertaId),
+        ],
+        client,
+      );
+    }
+
+    // 9. Retornar la aportación creada
+
+    return {
+      ...aporte,
+      resumen: {
+        totalofertas: ofertasId.length,
+        totalempleados: empleadosId.length,
+        totalasignaciones: detalles.length,
+      },
+    };
+  });
 };
 
 // --- ACTUALIZAR (Update) ---
