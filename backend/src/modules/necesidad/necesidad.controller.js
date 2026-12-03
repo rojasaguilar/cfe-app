@@ -25,7 +25,6 @@ export const createNecesidad = catchAsync(async (req, res, next) => {
   });
 });
 
-// --- OBTENER UNO ---
 export const getNecesidad = catchAsync(async (req, res, next) => {
   const { necesidadId } = req.params;
 
@@ -37,11 +36,11 @@ export const getNecesidad = catchAsync(async (req, res, next) => {
   });
 });
 
-// --- OBTENER TODOS ---
 export const getNecesidades = catchAsync(async (req, res, next) => {
-  const params = req.query;
+  // const params = req.query;
+  const user = req.user;
 
-  const necesidades = await necesidadService.getNecesidades(params);
+  const necesidades = await necesidadService.getNecesidades(user);
 
   res.status(200).json({
     success: true,

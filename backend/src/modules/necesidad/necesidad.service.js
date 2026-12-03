@@ -282,20 +282,17 @@ export const getNecesidadById = async (necesidadId) => {
   );
 
   if (result.rowCount === 0)
-    throw new AppError(
-      "necesidad_service",
-      "Necesidad no encontrada",
-      404,
-    );
+    throw new AppError("necesidad_service", "Necesidad no encontrada", 404);
 
   return result.rows[0];
 };
 
-export const getNecesidades = async () => {
+export const getNecesidades = async (user) => {
   const db = Database.getInstance();
 
-  const result = await db.query(
-    `SELECT
+  const { rol, empleadoid } = user;
+
+  const adminQuery = `SELECT
       n.necesidadid,
 
       jsonb_build_object(
@@ -367,8 +364,91 @@ export const getNecesidades = async () => {
     INNER JOIN departamento d
       ON d.departamentoid = n.departamentoid
 
-    ORDER BY n.fechapropuesta DESC`,
-  );
+    ORDER BY n.fechapropuesta DESC`;
+
+  const jefeDepartamentoQuery = `SELECT
+      n.necesidadid,
+
+      jsonb_build_object(
+        'empleadoid', e.empleadoid,
+        'nombres', e.nombres,
+        'apellidos', e.apellidos
+      ) AS propuestapor,
+
+      jsonb_build_object(
+        'departamentoid', d.departamentoid,
+        'nombre', d.nombre
+      ) AS departamentoid,
+
+      n.tema,
+      n.fechapropuesta,
+      n.fechaenvio,
+      n.fecharesolucion,
+      n.resueltapor,
+      n.estado,
+      n.visibilidad,
+      n.aceptaaportes,
+      n.cursoasignadoid,
+      n.motivorechazo,
+
+      COALESCE(
+        (
+          SELECT jsonb_agg(DISTINCT jsonb_build_object(
+            'cursoid', c.cursoid,
+            'nombrecurso', c.nombre,
+            'codigocurso', c.codigocurso
+          ))
+          FROM aporte_necesidad an
+          INNER JOIN cursos_propuestos_necesidad cpn
+            ON cpn.aporteid = an.aporteid
+          INNER JOIN curso c
+            ON c.cursoid = cpn.cursoid
+          WHERE an.necesidadid = n.necesidadid
+        ),
+        '[]'::jsonb
+      ) AS cursos,
+
+      COALESCE(
+        (
+          SELECT jsonb_agg(DISTINCT jsonb_build_object(
+            'empleadoid', ep.empleadoid,
+            'rpe', ep.rpe,
+            'rtt', ep.rtt,
+            'nombres', ep.nombres,
+            'apellidos', ep.apellidos,
+            'puesto', pu.nombrepuesto
+          ))
+          FROM aporte_necesidad an
+          INNER JOIN empleados_propuestos_necesidad epn
+            ON epn.aporteid = an.aporteid
+          INNER JOIN empleado ep
+            ON ep.empleadoid = epn.empleadoid
+          LEFT JOIN plaza pl
+            ON pl.plazaid = ep.plazaid
+          LEFT JOIN puesto pu
+            ON pu.puestoid = pl.puestoid
+          WHERE an.necesidadid = n.necesidadid
+        ),
+        '[]'::jsonb
+      ) AS empleados
+
+   FROM necesidad n
+INNER JOIN empleado e
+  ON e.empleadoid = n.propuestapor
+INNER JOIN departamento d
+  ON d.departamentoid = n.departamentoid
+
+WHERE n.propuestapor = $1
+AND d.responsableid = $1
+
+ORDER BY n.fechapropuesta DESC`;
+
+  const result =
+    rol === "administrador"
+      ? await db.query(adminQuery)
+      : await db.query(jefeDepartamentoQuery, [empleadoid]);
+
+  // const result = await db.query(query);
 
   return result.rows;
 };
