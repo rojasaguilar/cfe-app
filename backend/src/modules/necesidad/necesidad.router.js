@@ -3,6 +3,7 @@ import * as necesidadController from "./necesidad.controller.js";
 import { protect, restrictTo } from "../auth/auth.controller.js";
 import { validate } from "../../middlewares/validate.data.js";
 import { createNecesidadSchema } from "./dtos/create.necesidad.dto.js";
+import { aprobarNecesidadSchema } from "./dtos/aprobarNecesidad.dto.js";
 
 const router = express.Router();
 
@@ -21,7 +22,13 @@ router
   );
 
 router.route("/:necesidadId").get(necesidadController.getNecesidad);
-//   .patch(restrictTo("administrador"), necesidadController.updateNecesidad)
-//   .delete(restrictTo("administrador"), necesidadController.deleteNecesidad);
+
+router
+  .route("/:necesidadId/aprobar")
+  .patch(
+    restrictTo("administrador"),
+    validate(aprobarNecesidadSchema),
+    necesidadController.aprobarNecesidad,
+  );
 
 export default router;

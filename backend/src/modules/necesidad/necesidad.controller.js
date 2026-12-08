@@ -49,42 +49,21 @@ export const getNecesidades = catchAsync(async (req, res, next) => {
   });
 });
 
-// --- ACTUALIZAR ---
-export const updatePlaza = catchAsync(async (req, res, next) => {
-  const { plazaId } = req.params;
+export const aprobarNecesidad = catchAsync(async (req, res, next) => {
+  // const params = req.query;
+  const { necesidadId } = req.params;
+  const { empleadoid } = req.user;
+  const data = req.body;
 
-  const {
-    noplaza = null,
-    puestoid = null,
-    plazapadreid = null,
-    activo = null,
-  } = req.body ?? {};
-
-  console.log(req.body);
-
-  const updatedPlaza = await necesidadService.updatePlaza(plazaId, {
-    noplaza,
-    puestoid,
-    plazapadreid,
-    activo,
-  });
+  const necesidadAprovada = await necesidadService.aprobarNecesidad(
+    necesidadId,
+    empleadoid,
+    data,
+  );
 
   res.status(200).json({
     success: true,
-    data: updatedPlaza,
-  });
-});
-
-// --- ELIMINAR (Soft Delete) ---
-export const deletePlaza = catchAsync(async (req, res, next) => {
-  const { plazaId } = req.params;
-
-  // El servicio se encarga de cambiar el estatus 'activo' a false
-  await necesidadService.deletePlaza(plazaId);
-
-  res.status(200).json({
-    success: true,
-    message: "Plaza desactivado correctamente",
-    data: null,
+    results: necesidadAprovada.length,
+    data: necesidadAprovada,
   });
 });
