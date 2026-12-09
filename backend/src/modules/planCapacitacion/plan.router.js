@@ -30,12 +30,21 @@ router
 router.get("/:planId/ofertas", planController.getOfertasByPlanId);
 router
   .route("/:planId/aportes")
-  .get(restrictTo("administrador"), planController.getAportesByPlanId)
+  .get(
+    restrictTo("administrador", "jefe-departamento"),
+    planController.getAportesByPlanId,
+  )
   .post(
     restrictTo("jefe-departamento"),
     validate(createAporteSchema),
     planController.createAporte,
   );
+
+router.get(
+  "/:planId/aportes/:aporteId",
+  restrictTo("administrador", "jefe-departamento"),
+  planController.getAporte,
+);
 
 //   .patch(restrictTo("administrador"), planController.updatePlaza)
 //   .delete(restrictTo("administrador"), planController.deletePlaza);

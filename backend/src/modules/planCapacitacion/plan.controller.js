@@ -47,8 +47,9 @@ export const getOfertasByPlanId = catchAsync(async (req, res, next) => {
 
 export const getAportesByPlanId = catchAsync(async (req, res, next) => {
   const { planId } = req.params;
+  const loggedUser = req.user;
 
-  const aportes = await planService.getAportesByPlanId(planId);
+  const aportes = await planService.getAportesByPlanId(planId, loggedUser);
 
   res.status(200).json({
     success: true,
@@ -82,42 +83,14 @@ export const getAllPlanes = catchAsync(async (req, res, next) => {
   });
 });
 
-// --- ACTUALIZAR ---
-export const updatePlaza = catchAsync(async (req, res, next) => {
-  const { plazaId } = req.params;
+export const getAporte = catchAsync(async (req, res, next) => {
+  const { planId, aporteId } = req.params;
+  const { user } = req;
 
-  const {
-    noplaza = null,
-    puestoid = null,
-    plazapadreid = null,
-    activo = null,
-  } = req.body ?? {};
-
-  console.log(req.body);
-
-  const updatedPlaza = await planService.updatePlaza(plazaId, {
-    noplaza,
-    puestoid,
-    plazapadreid,
-    activo,
-  });
+  const aporteDetalle = await planService.getAporte(planId, aporteId, user);
 
   res.status(200).json({
     success: true,
-    data: updatedPlaza,
-  });
-});
-
-// --- ELIMINAR (Soft Delete) ---
-export const deletePlaza = catchAsync(async (req, res, next) => {
-  const { plazaId } = req.params;
-
-  // El servicio se encarga de cambiar el estatus 'activo' a false
-  await planService.deletePlaza(plazaId);
-
-  res.status(200).json({
-    success: true,
-    message: "Plaza desactivado correctamente",
-    data: null,
+    data: aporteDetalle,
   });
 });

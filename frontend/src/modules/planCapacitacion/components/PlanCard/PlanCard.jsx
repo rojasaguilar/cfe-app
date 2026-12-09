@@ -217,7 +217,7 @@ export const PlanCard = ({ plan, onClick }) => {
             disableElevation
             variant={isOpen ? "contained" : "outlined"}
             endIcon={<ArrowRight size={18} />}
-            onClick={() => navigate(`${planid}/crear-aporte`)}
+            onClick={() => navigate(`${planid}/aportes/me`)}
             sx={{
               ...buttonStyles,
               ...(isOpen

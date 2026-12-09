@@ -370,11 +370,12 @@ export const getAllPlanes = async (params = {}) => {
   return planes.rows;
 };
 
-export const getAportesByPlanId = async (planId) => {
+export const getAportesByPlanId = async (planId, user) => {
   const db = Database.getInstance();
 
-  const result = await db.query(
-    `
+  const { rol, empleadoid } = user;
+
+  let queryStr = `
     SELECT
       a.aporteId,
       a.planId,
@@ -433,10 +434,23 @@ export const getAportesByPlanId = async (planId) => {
 
     WHERE a.planId = $1
 
+    
+    `;
+
+  if (rol === "jefe-departamento") {
+    queryStr += `
+    AND a.responsableid = $2
     ORDER BY d.nombre
-    `,
-    [planId],
-  );
+    `;
+
+    console.log("jefe response");
+
+    const result = await db.query(queryStr, [planId, empleadoid]);
+
+    return result.rows;
+  }
+
+  const result = await db.query(queryStr, [planId]);
 
   return result.rows;
 };
@@ -664,128 +678,239 @@ export const createAporte = async (planId, responsableId, aporteData) => {
   });
 };
 
-// --- ACTUALIZAR (Update) ---
-export const updatePlaza = async (plazaId, plazaData) => {
-  if (!plazaId) {
-    throw new AppError(
-      "plaza_service",
-      "Por favor, proporciona los datos para actualizar.",
-      400,
-    );
-  }
-
-  if (!plazaData) {
-    throw new AppError(
-      "plaza_service",
-      "Proporciona al menos un dato para actualizar.",
-      400,
-    );
-  }
-
-  // 1. Extraemos los campos permitidos del objeto entrante
-  const { noplaza, puestoid, plazapadreid, activo } = plazaData;
-  const fieldsToUpdate = {};
-
-  console.log("la plaza data", plazaData);
-
-  // 2. Filtramos: Si es null o undefined, lo ignoramos por completo
-  if (noplaza) fieldsToUpdate.noplaza = noplaza;
-  if (puestoid) fieldsToUpdate.puestoid = puestoid;
-  // if (plazapadreid != null)
-  // if (plazapadreid !== undefined && plazapadreid !== null)
-  fieldsToUpdate.plazapadreid = plazapadreid;
-
-  if (activo !== undefined && activo !== null) fieldsToUpdate.activo = activo;
-
-  const keys = Object.keys(fieldsToUpdate);
-
-  // Verificamos que quede al menos un campo válido para no romper la consulta SQL
-  if (keys.length === 0) {
-    throw new AppError(
-      "plaza_service",
-      "No hay campos válidos (no nulos) para actualizar.",
-      400,
-    );
-  }
-
-  // 3. Construimos el query dinámico y el arreglo de values limpio
-  const setClauses = [];
-  const values = [];
-  let index = 1;
-
-  for (const key of keys) {
-    // Si tus columnas requieren comillas por el camelCase, usa: `"${key}" = $${index}`
-    setClauses.push(`${key} = $${index}`);
-    values.push(fieldsToUpdate[key]);
-    index++;
-  }
-
-  // Agregamos el plazaId como el último parámetro para el WHERE
-  values.push(plazaId);
-
-  console.log(setClauses, values);
-  const queryString = `
-    UPDATE plaza 
-    SET ${setClauses.join(", ")}
-    WHERE "plazaid" = $${index} 
-    RETURNING *
-  `;
-  console.log(queryString);
-
+export const getAporte = async (planId, aporteId, user) => {
   const db = Database.getInstance();
 
-  // 4. Ejecutamos la actualización
-  const updatedPlaza = await db.query(queryString, values);
+  const { rol, empleadoid } = user;
 
-  if (updatedPlaza.rowCount === 0) {
+  const params = [planId, aporteId];
+
+  let queryStr = `
+    SELECT
+      a.aporteId,
+      a.planId,
+
+      jsonb_build_object(
+        'planid', p.planId,
+        'fechaapertura', p.fechaApertura,
+        'fechacierre', p.fechaCierre,
+        'validohasta', p.validoHasta,
+        'estado', p.estado
+      ) AS plan,
+
+      jsonb_build_object(
+        'departamentoid', d.departamentoId,
+        'nombre', d.nombre
+      ) AS departamento,
+
+      jsonb_build_object(
+        'empleadoid', r.empleadoId,
+        'nombres', r.nombres,
+        'apellidos', r.apellidos,
+        'rpe', r.rpe,
+        'rtt', r.rtt
+      ) AS responsable,
+
+      a.fechaCreacion,
+      a.fechaEnvio,
+      a.fechaRevision,
+      a.estado,
+      a.motivoRechazo,
+
+      jsonb_build_object(
+        'totalcursos', resumen.totalcursos,
+        'totalofertas', resumen.totalofertas,
+        'totalempleados', resumen.totalempleados,
+        'totalasignaciones', resumen.totalasignaciones
+      ) AS resumen,
+
+      COALESCE(detalle.ofertas, '[]'::jsonb) AS ofertas,
+
+      EXISTS (
+        SELECT 1
+        FROM aportacion_cursos_empleados ace
+        INNER JOIN oferta_planCapacitacion o
+          ON o.ofertaId = ace.ofertaId
+        WHERE ace.aporteId = a.aporteId
+          AND o.planId <> a.planId
+      ) AS ofertas_invalidas
+
+    FROM aportes_planCapacitacion a
+
+    INNER JOIN planCapacitacion p
+      ON p.planId = a.planId
+
+    INNER JOIN departamento d
+      ON d.departamentoId = a.departamentoId
+
+    INNER JOIN empleado r
+      ON r.empleadoId = a.responsableId
+
+    -- Resumen de la aportación
+
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(DISTINCT o.cursoId)::INTEGER
+          AS totalcursos,
+
+        COUNT(DISTINCT ace.ofertaId)::INTEGER
+          AS totalofertas,
+
+        COUNT(DISTINCT ace.empleadoId)::INTEGER
+          AS totalempleados,
+
+        COUNT(*)::INTEGER
+          AS totalasignaciones
+
+      FROM aportacion_cursos_empleados ace
+
+      INNER JOIN oferta_planCapacitacion o
+        ON o.ofertaId = ace.ofertaId
+
+      WHERE ace.aporteId = a.aporteId
+        AND o.planId = a.planId
+
+    ) resumen ON TRUE
+
+    -- Detalle de las ofertas
+
+    LEFT JOIN LATERAL (
+      SELECT
+        jsonb_agg(
+          jsonb_build_object(
+            'ofertaid', o.ofertaId,
+            'consecutivo', o.consecutivo,
+            'ubicacion', o.ubicacion,
+            'fechainicio', o.fechaInicio,
+            'fechatermino', o.fechaTermino,
+            'duracion', o.duracion,
+            'modalidad', o.modalidad,
+            'inscritos', o.inscritos,
+            'capacidad', o.capacidad,
+            'estadooferta', o.estadoOferta,
+            'disponibles', o.capacidad - o.inscritos,
+
+            'curso', jsonb_build_object(
+              'cursoid', c.cursoId,
+              'codigocurso', c.codigoCurso,
+              'nombrecurso', c.nombre,
+              'tipocurso', c.tipoCurso,
+              'horaspracticas', c.horasPracticas,
+              'horasteoria', c.horasTeoria,
+              'generadc3', c.generaDC3,
+              'activo', c.activo
+            ),
+
+            'totalempleados', participantes.totalempleados,
+
+            'empleados', participantes.empleados
+          )
+          ORDER BY o.fechaInicio, c.nombre, o.ofertaId
+        ) AS ofertas
+
+      FROM oferta_planCapacitacion o
+
+      INNER JOIN curso c
+        ON c.cursoId = o.cursoId
+
+      -- Empleados propuestos para cada oferta
+
+      INNER JOIN LATERAL (
+        SELECT
+          COUNT(*)::INTEGER AS totalempleados,
+
+          COALESCE(
+            jsonb_agg(
+              jsonb_build_object(
+                'empleadoid', e.empleadoId,
+                'nombres', e.nombres,
+                'apellidos', e.apellidos,
+                'rpe', e.rpe,
+                'rtt', e.rtt,
+                'fotourl', e.fotoUrl,
+                'activo', e.activo,
+
+                'plaza', CASE
+                  WHEN pl.plazaId IS NOT NULL THEN
+                    jsonb_build_object(
+                      'plazaid', pl.plazaId,
+                      'noplaza', pl.noPlaza
+                    )
+                  ELSE NULL
+                END,
+
+                'puesto', CASE
+                  WHEN pu.puestoId IS NOT NULL THEN
+                    jsonb_build_object(
+                      'puestoid', pu.puestoId,
+                      'nombrepuesto', pu.nombrePuesto
+                    )
+                  ELSE NULL
+                END
+              )
+              ORDER BY e.apellidos, e.nombres
+            ),
+            '[]'::jsonb
+          ) AS empleados
+
+        FROM aportacion_cursos_empleados ace
+
+        INNER JOIN empleado e
+          ON e.empleadoId = ace.empleadoId
+
+        LEFT JOIN plaza pl
+          ON pl.plazaId = e.plazaId
+
+        LEFT JOIN puesto pu
+          ON pu.puestoId = pl.puestoId
+
+        WHERE ace.aporteId = a.aporteId
+          AND ace.ofertaId = o.ofertaId
+
+      ) participantes ON participantes.totalempleados > 0
+
+      WHERE o.planId = a.planId
+
+        AND EXISTS (
+          SELECT 1
+          FROM aportacion_cursos_empleados ace
+          WHERE ace.aporteId = a.aporteId
+            AND ace.ofertaId = o.ofertaId
+        )
+
+    ) detalle ON TRUE
+
+    WHERE a.planId = $1
+      AND a.aporteId = $2
+  `;
+
+  if (rol === "jefe-departamento") {
+    queryStr += `
+      AND a.responsableId = $3
+    `;
+
+    params.push(empleadoid);
+  }
+
+  const result = await db.query(queryStr, params);
+
+  if (result.rowCount === 0) {
     throw new AppError(
-      "plaza_service",
-      "La plaza que intentas actualizar no existe.",
+      "aporte_service",
+      "Aportación no encontrada para este plan de capacitación",
       404,
     );
   }
 
-  return updatedPlaza.rows[0];
-};
+  const { ofertas_invalidas, ...aporte } = result.rows[0];
 
-// --- ELIMINAR LÓGICAMENTE (Soft Delete) ---
-export const deletePlaza = async (plazaId) => {
-  if (!plazaId) {
+  if (ofertas_invalidas) {
     throw new AppError(
-      "Por favor, proporciona el ID de la plaza eliminar.",
-      400,
-    );
-  }
-
-  const db = Database.getInstance();
-
-  const isConnected = await db.query(
-    `SELECT plazaId 
-     FROM plaza 
-     WHERE (plazaId = $1 AND activo = true AND plazaPadreId IS NOT NULL)
-        OR (plazaPadreId = $1 AND activo = true)
-     LIMIT 1`,
-    [plazaId],
-  );
-
-  if (isConnected.rowCount > 0) {
-    throw new AppError(
-      "departamento_service",
-      "No se puede desactivar esta plaza porque tiene un superior asignado o cuenta con plazas subordinadas activas.",
+      "aporte_service",
+      "La aportación contiene ofertas que no pertenecen al plan",
       409,
     );
   }
-  const deletedPlaza = await db.query(
-    `UPDATE plaza 
-     SET activo = false 
-     WHERE plazaId = $1 
-     RETURNING *`,
-    [plazaId],
-  );
 
-  if (deletedPlaza.rowCount === 0) {
-    throw new AppError("La plaza ya no existe o ya fue eliminada.", 404);
-  }
-
-  return deletedPlaza.rows[0];
+  return aporte;
 };

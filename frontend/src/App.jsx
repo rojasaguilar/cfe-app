@@ -21,6 +21,8 @@ import { CrearPlanPage } from "./modules/planCapacitacion/pages/CrearPlanPage";
 import { PlanDetallePage } from "./modules/planCapacitacion/pages/PlanDetallePage";
 import AporteBuilder from "./modules/aportes/components/AporteBuilder";
 import { CreateAportePage } from "./modules/aportes/pages/CreateAportePage";
+import { AporteDetallePage } from "./modules/planCapacitacion/components/AporteDetalle/AporteDetallePage";
+import { MisAportacionesPage } from "./modules/planCapacitacion/pages/MisAportacionesPage";
 
 function App() {
   return (
@@ -75,10 +77,16 @@ function App() {
 
                 <Route path="planes-capacitacion">
                   <Route index element={<PlanesCapacitacionPage />} />
-
                   <Route path="nuevo" element={<CrearPlanPage />} />
-
                   <Route path=":planId" element={<PlanDetallePage />} />
+                  <Route
+                    path=":planId/aportes/me"
+                    element={<MisAportacionesPage />}
+                  />
+                  <Route
+                    path=":planId/aportes/:aporteId"
+                    element={<AporteDetallePage />}
+                  />
                   <Route
                     path=":planId/crear-aporte"
                     element={<CreateAportePage />}

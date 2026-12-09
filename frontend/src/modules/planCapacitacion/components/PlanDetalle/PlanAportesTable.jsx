@@ -1,11 +1,7 @@
 import { useState, useMemo } from "react";
 
-import {
-  Search,
-  ClipboardList,
-  Building2,
-  UserRound,
-} from "lucide-react";
+import { Search, ClipboardList, Building2, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const estados = {
   BORRADOR: "bg-slate-100 text-slate-700",
@@ -24,14 +20,13 @@ const normalize = (value) =>
 export const PlanAportesTable = ({ aportes = [] }) => {
   const [search, setSearch] = useState("");
   const [estado, setEstado] = useState("TODOS");
+  const navigate = useNavigate();
 
   const aportesFiltrados = useMemo(() => {
     const query = normalize(search);
 
     return aportes.filter((aporte) => {
-      const departamento = normalize(
-        aporte.departamento?.nombre,
-      );
+      const departamento = normalize(aporte.departamento?.nombre);
 
       const responsable = normalize(
         `${aporte.responsable?.nombres ?? ""} ${
@@ -40,11 +35,9 @@ export const PlanAportesTable = ({ aportes = [] }) => {
       );
 
       const coincideBusqueda =
-        departamento.includes(query) ||
-        responsable.includes(query);
+        departamento.includes(query) || responsable.includes(query);
 
-      const coincideEstado =
-        estado === "TODOS" || aporte.estado === estado;
+      const coincideEstado = estado === "TODOS" || aporte.estado === estado;
 
       return coincideBusqueda && coincideEstado;
     });
@@ -112,6 +105,9 @@ export const PlanAportesTable = ({ aportes = [] }) => {
                 <tr
                   key={aporte.aporteid}
                   className="transition-colors hover:bg-slate-50"
+                  onClick={() => {
+                    navigate(`aportes/${aporte.aporteid}`);
+                  }}
                 >
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
@@ -128,7 +124,6 @@ export const PlanAportesTable = ({ aportes = [] }) => {
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-2 text-slate-600">
                       <UserRound size={16} className="text-slate-400" />
-
                       {aporte.responsable?.nombres}{" "}
                       {aporte.responsable?.apellidos}
                     </div>
@@ -145,8 +140,7 @@ export const PlanAportesTable = ({ aportes = [] }) => {
                   <td className="px-5 py-4">
                     <span
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                        estados[aporte.estado] ??
-                        "bg-slate-100 text-slate-600"
+                        estados[aporte.estado] ?? "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {aporte.estado}

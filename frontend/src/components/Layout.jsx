@@ -14,6 +14,7 @@ import {
 import { Outlet, Link } from "react-router-dom";
 import { Book } from "lucide-react";
 import { ListCheck } from "lucide-react";
+import { Header } from "./Header";
 
 export const Layout = () => {
   const [openMenus, setOpenMenus] = useState({});
@@ -82,9 +83,11 @@ export const Layout = () => {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50 font-sans">
-      <div className="flex flex-1 overflow-hidden">
-        <aside className="w-28 bg-white border-r border-gray-200 flex flex-col items-center py-6 shadow-sm z-10 overflow-y-auto">
+    <div className="min-h-screen flex flex-col bg-slate-50 font-sans">
+      {/* <Header /> */}
+
+      <div className="flex flex-2 overflow-hidden">
+        <aside className="w-28 bg-blue border-r border-gray-200 flex flex-col items-center py-6 shadow-sm z-10 overflow-y-auto">
           <nav className="flex flex-col gap-2 w-full">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -157,7 +160,7 @@ export const Layout = () => {
             </button>
           </div>
         </aside>
-
+        {/* <div className="w-full h-21 bg-amber-500"></div> */}
         <main className="flex-1 bg-gray-50 relative overflow-y-auto">
           <Outlet />
         </main>

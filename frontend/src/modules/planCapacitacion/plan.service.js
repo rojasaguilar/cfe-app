@@ -94,3 +94,7 @@ export const createAporte = async (planId, data) => {
     );
   }
 };
+
+export const getAporte = async (planId, aporteId) => {
+  return consultarPlan(`/planes/${planId}/aportes/${aporteId}`);
+};
