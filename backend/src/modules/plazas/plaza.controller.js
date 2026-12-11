@@ -6,15 +6,10 @@ import * as plazaService from "./plaza.service.js";
 export const createPlaza = catchAsync(async (req, res, next) => {
   const data = req.body;
 
-  const newPlaza = await plazaService.createPlaza({
-    noPlaza: data.noPlaza,
-    puestoId: data.puestoId,
-    departamentoId: data.departamentoId,
-    plazaPadreId: data.plazaPadreId,
-  });
+  const newPlaza = await plazaService.createPlaza(data);
 
   if (!newPlaza) {
-    throw new AppError("Error al crear puesto. Intenta más tarde", 500);
+    throw new AppError("Error al crear plaza. Intenta más tarde", 500);
   }
 
   res.status(201).json({

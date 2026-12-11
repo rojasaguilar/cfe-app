@@ -135,8 +135,8 @@ export const getDepa = async (departamentoId) => {
   if (!departamentoId)
     throw new AppError(
       "depa_service",
-      "Por favor, ingresa todos los campos",
-      404,
+      "El identificador del departamento es obligatorio",
+      400,
     );
 
   const db = Database.getInstance();
@@ -160,15 +160,48 @@ export const getDepa = async (departamentoId) => {
         END AS responsable
 
       FROM departamento d
-      LEFT JOIN empleado e
-        ON e.empleadoid = d.responsableid
+
+      LEFT JOIN LATERAL (
+        SELECT
+          emp.empleadoid,
+          emp.nombres,
+          emp.apellidos,
+          emp.rpe,
+          emp.rtt
+
+        FROM plaza p
+
+        INNER JOIN puesto pu
+          ON pu.puestoid = p.puestoid
+
+        INNER JOIN empleado emp
+          ON emp.plazaid = p.plazaid
+
+        WHERE p.departamentoid = d.departamentoid
+          AND pu.nombrepuesto = 'JEFE DE DEPARTAMENTO'
+          AND p.activo IS TRUE
+          AND pu.activo IS TRUE
+          AND emp.activo IS TRUE
+
+      ) e ON TRUE
 
       WHERE d.departamentoid = $1`,
     [departamentoId],
   );
 
   if (depa.rowCount === 0)
-    throw new AppError("depa_service", "El departamento no existe", 404);
+    throw new AppError(
+      "depa_service",
+      "El departamento no existe",
+      404,
+    );
+
+  if (depa.rowCount > 1)
+    throw new AppError(
+      "depa_service",
+      "El departamento tiene múltiples responsables asignados",
+      409,
+    );
 
   return depa.rows[0];
 };

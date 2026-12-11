@@ -12,7 +12,7 @@ export const MisAportacionesPage = () => {
 
   const { aporte, loading, error, refetch } = useMisAportaciones(planId);
 
-  const createPath = `/planes/${planId}/aportes/nuevo`;
+  const createPath = `/planes-capacitacion/${planId}/crear-aporte`;
 
   return (
     <main className="min-h-full bg-slate-50/70">

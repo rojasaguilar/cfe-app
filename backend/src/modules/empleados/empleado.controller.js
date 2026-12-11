@@ -73,21 +73,9 @@ export const getEmpleado = catchAsync(async (req, res, next) => {
 
 export const getAllEmpleados = catchAsync(async (req, res, next) => {
   const params = req.query;
+  const user = req.user;
 
-  const empleados = await empleadoService.getAllEmpleados(params);
-
-  res.status(200).json({
-    success: true,
-    results: empleados.length,
-    data: empleados,
-  });
-});
-
-
-export const getAllEmpleadosFromDepartamento = catchAsync(async (req, res, next) => {
-  const params = req.query;
-
-  const empleados = await empleadoService.getAllEmpleadosFromDepartamento(params);
+  const empleados = await empleadoService.getAllEmpleados(params, user);
 
   res.status(200).json({
     success: true,
@@ -95,6 +83,21 @@ export const getAllEmpleadosFromDepartamento = catchAsync(async (req, res, next)
     data: empleados,
   });
 });
+
+export const getAllEmpleadosFromDepartamento = catchAsync(
+  async (req, res, next) => {
+    const params = req.query;
+
+    const empleados =
+      await empleadoService.getAllEmpleadosFromDepartamento(params);
+
+    res.status(200).json({
+      success: true,
+      results: empleados.length,
+      data: empleados,
+    });
+  },
+);
 
 export const updateEmpleado = catchAsync(async (req, res, next) => {
   const { empleadoId } = req.params;

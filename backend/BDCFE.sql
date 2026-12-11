@@ -76,10 +76,6 @@ on
 empleado (LOWER(TRIM(nombres)),
 LOWER(TRIM(apellidos)));
 
-alter table departamento 
-add column responsableId uuid references empleado(empleadoId);
-
-
 create table cuenta_usuario (
     usuarioId UUID primary key default gen_random_uuid(),
     empleadoId UUID unique references empleado(empleadoId),

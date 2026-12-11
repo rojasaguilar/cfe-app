@@ -88,44 +88,94 @@ export const getEmpleado = async (empleadoId) => {
   return empleado.rows[0];
 };
 
-export const getAllEmpleados = async (params = {}) => {
+export const getAllEmpleados = async (params = {}, user) => {
   const db = Database.getInstance();
 
-  let baseQuery = "SELECT * FROM empleado";
+  const { rol, empleadoid } = user;
+
+  let baseQuery = `
+    SELECT e.*
+    FROM empleado e
+
+    LEFT JOIN plaza p
+      ON p.plazaId = e.plazaId
+
+    LEFT JOIN puesto pu
+      ON pu.puestoId = p.puestoId
+  `;
+
   const conditions = [];
   const values = [];
   let paramCounter = 1;
 
-  const camposPermitidos = [
+  // 1. Restringir empleados al departamento del jefe
+  if (rol === "jefe-departamento") {
+    conditions.push(`
+      EXISTS (
+        SELECT 1
+        FROM empleado jefe
+
+        INNER JOIN plaza pj
+          ON pj.plazaId = jefe.plazaId
+
+        INNER JOIN puesto puj
+          ON puj.puestoId = pj.puestoId
+
+        WHERE jefe.empleadoId = $${paramCounter}
+          AND puj.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+          AND pj.departamentoId = p.departamentoId
+          AND jefe.activo IS TRUE
+      )
+    `);
+
+    values.push(empleadoid);
+    paramCounter++;
+  }
+
+  // 2. Mapeo de campos permitidos
+  const camposPermitidos = {
+    nombres: "e.nombres",
+    apellidos: "e.apellidos",
+    nombrePuesto: "pu.nombrePuesto",
+    empleadoId: "e.empleadoId",
+    activo: "e.activo",
+  };
+
+  const camposBusquedaParcial = [
     "nombres",
     "apellidos",
     "nombrePuesto",
-    "empleadoId",
-    "activo",
   ];
 
   // 3. Construcción dinámica de filtros
   for (const [key, value] of Object.entries(params)) {
-    if (camposPermitidos.includes(key)) {
-      // Si el campo es 'nombre', podríamos querer una búsqueda parcial (ILIKE) en vez de coincidencia exacta
-      if (key === "nombre") {
-        conditions.push(`${key} ILIKE $${paramCounter}`);
-        values.push(`%${value}%`); // % permite buscar partes de la palabra
-      } else {
-        conditions.push(`${key} = $${paramCounter}`);
-        values.push(value);
-      }
-      paramCounter++;
+    if (!Object.hasOwn(camposPermitidos, key)) continue;
+
+    if (value === undefined || value === null || value === "") {
+      continue;
     }
+
+    const columna = camposPermitidos[key];
+
+    if (camposBusquedaParcial.includes(key)) {
+      conditions.push(`${columna} ILIKE $${paramCounter}`);
+      values.push(`%${value}%`);
+    } else {
+      conditions.push(`${columna} = $${paramCounter}`);
+      values.push(value);
+    }
+
+    paramCounter++;
   }
 
+  // 4. Agregar condiciones
   if (conditions.length > 0) {
-    baseQuery += " WHERE " + conditions.join(" AND ");
+    baseQuery += ` WHERE ${conditions.join(" AND ")}`;
   }
 
-  baseQuery += " ORDER BY nombres ASC";
+  baseQuery += " ORDER BY e.nombres ASC, e.apellidos ASC";
 
-  // 5. Ejecutar la consulta pasando el arreglo de valores de forma segura
+  // 5. Ejecutar consulta
   const empleados = await db.query(baseQuery, values);
 
   return empleados.rows;

@@ -9,31 +9,62 @@ export const createPlaza = async (plazaData) => {
   const {
     noPlaza,
     puestoId,
+    tipoPlaza,
     departamentoId,
     plazaPadreId = null,
-  } = plazaData ?? {};
-
-  await getPuesto(puestoId);
-
-  await getDepa(departamentoId);
-
-  if (plazaPadreId) await getPlaza(plazaPadreId);
-
-  if (!noPlaza || !puestoId || !departamentoId)
-    throw new AppError(
-      "plaza_service",
-      "Por favor, ingresa todos los campos",
-      404,
-    );
+    activo = true,
+  } = plazaData;
 
   const db = Database.getInstance();
 
+  // 1. Verificar que existen el puesto y el departamento
+  await getPuesto(puestoId);
+  await getDepa(departamentoId);
+
+  // 2. Validar la plaza superior
+  if (plazaPadreId) {
+    const plazaPadre = await getPlaza(plazaPadreId);
+
+    if (plazaPadre.departamentoid !== departamentoId) {
+      throw new AppError(
+        "plaza_service",
+        "La plaza superior debe pertenecer al mismo departamento",
+        422,
+      );
+    }
+  }
+
+  // 3. Insertar la nueva plaza
   const newPlaza = await db.query(
-    `INSERT INTO plaza (noPlaza, puestoId, departamentoId, plazaPadreId)
-     VALUES ($1, $2, $3, $4)
-     RETURNING *`,
-    [noPlaza, puestoId, departamentoId, plazaPadreId],
+    `INSERT INTO plaza (
+      noPlaza,
+      puestoId,
+      tipoPlaza,
+      departamentoId,
+      plazaPadreId,
+      activo
+    )
+    VALUES ($1, $2, $3, $4, $5, $6)
+    ON CONFLICT (noPlaza) DO NOTHING
+    RETURNING *`,
+    [
+      noPlaza,
+      puestoId,
+      tipoPlaza,
+      departamentoId,
+      plazaPadreId,
+      activo,
+    ],
   );
+
+  // 4. Validar que no exista una plaza con el mismo número
+  if (newPlaza.rowCount === 0) {
+    throw new AppError(
+      "plaza_service",
+      `Ya existe una plaza con el número ${noPlaza}`,
+      409,
+    );
+  }
 
   return newPlaza.rows[0];
 };

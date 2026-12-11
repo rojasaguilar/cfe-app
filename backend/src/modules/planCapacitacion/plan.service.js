@@ -5,6 +5,27 @@ import { AppError } from "../../utils/error.js";
 import { getDepa } from "../departamentos/depa.service.js";
 import { getPuesto } from "../puestos/puesto.service.js";
 
+const jefeActualCondition = (param) => `
+  EXISTS (
+    SELECT 1
+    FROM plaza pj
+
+    INNER JOIN puesto pu
+      ON pu.puestoId = pj.puestoId
+
+    INNER JOIN empleado ej
+      ON ej.plazaId = pj.plazaId
+
+    WHERE pj.departamentoId = d.departamentoId
+      AND ej.empleadoId = ${param}
+      AND pu.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+      AND d.activo IS TRUE
+      AND pj.activo IS TRUE
+      AND pu.activo IS TRUE
+      AND ej.activo IS TRUE
+  )
+`;
+
 // --- CREAR (Create) ---
 export const createPlan = async (planData) => {
   const db = Database.getInstance();
@@ -126,40 +147,6 @@ export const createPlan = async (planData) => {
         "No fue posible registrar todas las ofertas de capacitación",
       );
     }
-
-    // ==========================================
-    // 5. CREAR APORTACIONES POR DEPARTAMENTO
-    // ==========================================
-
-    // const aportes = await db.query(
-    //   `
-    //     INSERT INTO aportes_planCapacitacion (
-    //       planId,
-    //       departamentoId,
-    //       responsableId
-    //     )
-    //     SELECT
-    //       $1::uuid,
-    //       d.departamentoId,
-    //       d.responsableId
-    //     FROM departamento d
-    //     INNER JOIN empleado e
-    //       ON e.empleadoId = d.responsableId
-    //     WHERE d.activo = TRUE
-    //       AND e.activo = TRUE
-    //     RETURNING
-    //       aporteId,
-    //       departamentoId,
-    //       responsableId,
-    //       estado
-    //   `,
-    //   [plan.planid],
-    //   client,
-    // );
-
-    // ==========================================
-    // 6. CONSTRUIR RESPUESTA
-    // ==========================================
 
     return {
       plan,
@@ -439,11 +426,9 @@ export const getAportesByPlanId = async (planId, user) => {
 
   if (rol === "jefe-departamento") {
     queryStr += `
-    AND a.responsableid = $2
+    AND ${jefeActualCondition("$2")}
     ORDER BY d.nombre
-    `;
-
-    console.log("jefe response");
+  `;
 
     const result = await db.query(queryStr, [planId, empleadoid]);
 
@@ -497,12 +482,26 @@ export const createAporte = async (planId, responsableId, aporteData) => {
     // 2. Obtener el departamento del responsable
 
     const departamentoResult = await db.query(
-      `
-      SELECT d.departamentoId
-      FROM departamento d
-      WHERE d.responsableId = $1
-      FOR SHARE
-      `,
+      `SELECT d.departamentoId
+   FROM departamento d
+
+   INNER JOIN plaza p
+     ON p.departamentoId = d.departamentoId
+
+   INNER JOIN puesto pu
+     ON pu.puestoId = p.puestoId
+
+   INNER JOIN empleado e
+     ON e.plazaId = p.plazaId
+
+   WHERE e.empleadoId = $1
+     AND pu.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+     AND d.activo IS TRUE
+     AND p.activo IS TRUE
+     AND pu.activo IS TRUE
+     AND e.activo IS TRUE
+
+   FOR SHARE OF d, p, pu, e`,
       [responsableId],
       client,
     );
@@ -884,13 +883,13 @@ export const getAporte = async (planId, aporteId, user) => {
       AND a.aporteId = $2
   `;
 
-  if (rol === "jefe-departamento") {
-    queryStr += `
-      AND a.responsableId = $3
-    `;
+ if (rol === "jefe-departamento") {
+  queryStr += `
+    AND ${jefeActualCondition("$3")}
+  `;
 
-    params.push(empleadoid);
-  }
+  params.push(empleadoid);
+}
 
   const result = await db.query(queryStr, params);
 
