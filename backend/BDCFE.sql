@@ -19,10 +19,32 @@ create table PLAZA (
 	plazaId UUID primary key default gen_random_uuid(),
 	noPlaza varchar(30) unique not null,
 	puestoId UUID references puesto(puestoId),	
+    tipoPlaza varchar(15) 
+        check(tipoPlaza in('PERMANENTE CONFIANZA', 'PERMANENTE SINDICALIZADO', 'TEMPORAL CONFIANZA', 'TEMPORAL SINDICALIZADO'))
 	plazaPadreId UUID references plaza(plazaId),
 	departamentoId UUID references departamento(departamentoId),
 	activo boolean default true
 );
+
+ALTER TABLE plaza
+ADD CONSTRAINT ck_tipoPlaza CHECK (
+    tipoPlaza IN (
+        'PERMANENTE CONFIANZA',
+        'PERMANENTE SINDICALIZADO',
+        'TEMPORAL CONFIANZA',
+        'TEMPORAL SINDICALIZADO'
+    )
+),
+ADD CONSTRAINT ck_noPlaza CHECK (
+    CASE tipoPlaza
+        WHEN 'PERMANENTE CONFIANZA' THEN
+            noPlaza ~ '^01CA[0-9]{4}$'
+        WHEN 'PERMANENTE SINDICALIZADO' THEN
+            noPlaza ~ '^01SA[0-9]{4}$'
+        ELSE TRUE
+    END
+);
+
 -- USUARIOS/EMPLEADOS
 create table empleado (
 	empleadoId UUID primary key default gen_random_uuid(),

@@ -3,38 +3,131 @@ import { AppError } from "../../utils/error.js";
 
 // --- CREAR (Create) ---
 export const createDepa = async (depaData) => {
-  const { nombre, responsableId } = depaData;
+  const { nombre, responsableId = null, noPlaza } = depaData;
 
-  if (!nombre)
-    throw new AppError(
-      "depa_service",
-      "Por favor, ingresa todos los campos",
-      404,
-    );
-
-  const formatedName = nombre.toLowerCase().trim();
   const db = Database.getInstance();
 
-  const depaExists = await db.query(
-    "SELECT departamentoId FROM departamento WHERE nombre = $1",
-    [formatedName],
-  );
-
-  if (depaExists.rowCount > 0)
-    throw new AppError(
-      "depa_service",
-      "No puede haber dos departamentos con el mismo nombre ",
-      404,
+  return db.transaction(async (client) => {
+    // 1. Crear departamento
+    const resultDepa = await db.query(
+      `INSERT INTO departamento (nombre)
+       VALUES ($1)
+       ON CONFLICT (nombre) DO NOTHING
+       RETURNING *`,
+      [nombre],
+      client,
     );
 
-  const newDepa = await db.query(
-    `INSERT INTO departamento (nombre, responsableid)
-     VALUES ($1,$2)
-     RETURNING *`, // Devuelve todos los campos (incluyendo 'activo')
-    [formatedName, responsableId],
-  );
+    if (resultDepa.rowCount === 0) {
+      throw new AppError(
+        "depa_service",
+        "No puede haber dos departamentos con el mismo nombre",
+        409,
+      );
+    }
 
-  return newDepa.rows[0];
+    const departamento = resultDepa.rows[0];
+
+    // 2. Obtener o crear el puesto de jefe de departamento
+    const resultPuesto = await db.query(
+      `INSERT INTO puesto (nombrePuesto)
+       VALUES ($1)
+       ON CONFLICT (nombrePuesto) DO NOTHING
+       RETURNING puestoid`,
+      ["JEFE DE DEPARTAMENTO"],
+      client,
+    );
+
+    let puestoId = resultPuesto.rows[0]?.puestoid;
+
+    if (!puestoId) {
+      const result = await db.query(
+        `SELECT puestoid
+         FROM puesto
+         WHERE nombrePuesto = $1`,
+        ["JEFE DE DEPARTAMENTO"],
+        client,
+      );
+
+      puestoId = result.rows[0].puestoid;
+    }
+
+    // 3. Crear plaza de jefe de departamento
+    const resultPlaza = await db.query(
+      `INSERT INTO plaza (
+          noPlaza,
+          puestoId,
+          departamentoId,
+          tipoPlaza
+       )
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [
+        noPlaza,
+        puestoId,
+        departamento.departamentoid,
+        "PERMANENTE CONFIANZA",
+      ],
+      client,
+    );
+
+    const plaza = resultPlaza.rows[0];
+
+    // 4. Asignar responsable únicamente si fue proporcionado
+    let responsable = null;
+
+    if (responsableId) {
+      const resultEmpleado = await db.query(
+        `UPDATE empleado
+         SET plazaId = $1
+         WHERE empleadoId = $2
+           AND plazaId IS NULL
+         RETURNING empleadoId, nombres, apellidos, rpe, rtt`,
+        [plaza.plazaid, responsableId],
+        client,
+      );
+
+      if (resultEmpleado.rowCount === 0) {
+        const empleadoExists = await db.query(
+          `SELECT empleadoId
+           FROM empleado
+           WHERE empleadoId = $1`,
+          [responsableId],
+          client,
+        );
+
+        if (empleadoExists.rowCount === 0) {
+          throw new AppError(
+            "depa_service",
+            "Empleado no encontrado",
+            404,
+          );
+        }
+
+        throw new AppError(
+          "depa_service",
+          "El empleado ya tiene una plaza asignada. Desvincúlalo de su plaza actual para continuar",
+          409,
+        );
+      }
+
+      const empleado = resultEmpleado.rows[0];
+
+      responsable = {
+        empleadoid: empleado.empleadoid,
+        nombreCompleto: `${empleado.nombres} ${empleado.apellidos}`,
+        rpe: empleado.rpe,
+        rtt: empleado.rtt,
+      };
+    }
+
+    // 5. Retornar departamento independientemente del responsable
+    return {
+      ...departamento,
+      plaza,
+      responsable,
+    };
+  });
 };
 
 // --- LEER UNO (Read) ---
