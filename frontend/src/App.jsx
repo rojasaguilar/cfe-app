@@ -23,6 +23,7 @@ import AporteBuilder from "./modules/aportes/components/AporteBuilder";
 import { CreateAportePage } from "./modules/aportes/pages/CreateAportePage";
 import { AporteDetallePage } from "./modules/planCapacitacion/components/AporteDetalle/AporteDetallePage";
 import { MisAportacionesPage } from "./modules/planCapacitacion/pages/MisAportacionesPage";
+import { EditAportePage } from "./modules/planCapacitacion/pages/EditarAportePage";
 
 function App() {
   return (
@@ -86,6 +87,11 @@ function App() {
                   <Route
                     path=":planId/aportes/:aporteId"
                     element={<AporteDetallePage />}
+                  />
+
+                  <Route
+                    path=":planId/aportes/:aporteId/editar"
+                    element={<EditAportePage />}
                   />
                   <Route
                     path=":planId/crear-aporte"

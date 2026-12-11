@@ -3,6 +3,7 @@ import { createAporteSchema } from "../aportes/createAporte.dto.js";
 import { api } from "./../../services/api.js";
 import { AppError } from "./../../utils/AppError.js";
 import { createPlanSchema } from "./dtos/createPlan.dto.js";
+import { rechazarAporteSchema } from "./dtos/rechazarAporte.dto.js";
 // import { updateEmpleadoSchema } from "../dtos/update.empleado.dto.js";
 // import { createEmpleadoSchema } from "./../dtos/create.empleado.dto.js";
 
@@ -97,4 +98,71 @@ export const createAporte = async (planId, data) => {
 
 export const getAporte = async (planId, aporteId) => {
   return consultarPlan(`/planes/${planId}/aportes/${aporteId}`);
+};
+
+export const aprobarAporte = async (planId, aporteId) => {
+  try {
+    const response = await api.patch(
+      `/planes/${planId}/aportes/${aporteId}/aprobar`,
+    );
+
+    return response.data;
+  } catch (error) {
+    if (error.response) {
+      throw new Error(
+        error.response.data?.message ||
+          "Error de servidor, intenta de nuevo más tarde",
+      );
+    }
+
+    throw new Error("Error de conexión al servidor");
+  }
+};
+
+export const rechazarAporte = async (planId, aporteId, data) => {
+  const resultData = rechazarAporteSchema.safeParse(data);
+
+  if (!resultData.success) {
+    throw resultData.error;
+  }
+
+  try {
+    const response = await api.patch(
+      `/planes/${planId}/aportes/${aporteId}/rechazar`,
+      resultData.data,
+    );
+
+    return response.data;
+  } catch (error) {
+    if (error.response) {
+      throw new Error(
+        error.response.data?.message ||
+          "Error de servidor, intenta de nuevo más tarde",
+      );
+    }
+
+    throw new Error("Error de conexión al servidor");
+  }
+};
+
+export const updateAporte = async (planId, aporteId, data) => {
+  const resultData = createAporteSchema.safeParse(data);
+
+  if (!resultData.success) {
+    throw resultData.error;
+  }
+
+  try {
+    const response = await api.patch(
+      `/planes/${planId}/aportes/${aporteId}`,
+      resultData.data,
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    throw new Error(
+      error.response?.data?.message || "No fue posible generar la aportación",
+    );
+  }
 };

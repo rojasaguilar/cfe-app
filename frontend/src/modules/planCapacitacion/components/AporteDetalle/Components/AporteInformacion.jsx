@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { formatFecha } from "./../../../utils/aporteDetalle.utils.js";
+import { AporteEstadoBadge } from "../../MisAportaciones/AporteEstadoBadge.jsx";
 
 const ESTADOS_PLAN = {
   ABIERTO: {
@@ -36,45 +37,17 @@ const InfoItem = ({ icon: Icon, label, value }) => (
     </div>
 
     <div className="min-w-0">
-      <dt className="text-xs font-medium text-slate-500">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
 
-      <dd className="mt-1 break-words text-sm font-semibold text-slate-800">
+      <dd className="mt-1 wrap-break-word text-sm font-semibold text-slate-800">
         {value || "Sin registrar"}
       </dd>
     </div>
   </div>
 );
 
-const PlanEstadoBadge = ({ estado }) => {
-  const config = ESTADOS_PLAN[estado] ?? {
-    label: estado || "Desconocido",
-    styles: "bg-slate-100 text-slate-600 ring-slate-200",
-  };
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${config.styles}`}
-    >
-      <span
-        aria-hidden="true"
-        className="h-1.5 w-1.5 rounded-full bg-current"
-      />
-      {config.label}
-    </span>
-  );
-};
-
-export const AporteInformacion = ({
-  departamento,
-  responsable,
-  plan,
-}) => {
-  const nombreResponsable = [
-    responsable?.nombres,
-    responsable?.apellidos,
-  ]
+export const AporteInformacion = ({ departamento, responsable, plan }) => {
+  const nombreResponsable = [responsable?.nombres, responsable?.apellidos]
     .filter(Boolean)
     .join(" ");
 
@@ -90,10 +63,7 @@ export const AporteInformacion = ({
         </div>
 
         <div>
-          <h2
-            id="aporte-info-title"
-            className="font-semibold text-slate-900"
-          >
+          <h2 id="aporte-info-title" className="font-semibold text-slate-900">
             Información general
           </h2>
 
@@ -141,17 +111,14 @@ export const AporteInformacion = ({
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <CalendarRange
-                size={19}
-                className="text-emerald-700"
-              />
+              <CalendarRange size={19} className="text-emerald-700" />
 
               <h3 className="text-sm font-semibold text-slate-800">
                 Vigencia del plan
               </h3>
             </div>
 
-            <PlanEstadoBadge estado={plan?.estado} />
+            <AporteEstadoBadge estado={plan?.estado} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -159,9 +126,7 @@ export const AporteInformacion = ({
               <div className="mb-2 flex items-center gap-2 text-slate-500">
                 <CalendarDays size={15} />
 
-                <span className="text-xs font-medium">
-                  Fecha de apertura
-                </span>
+                <span className="text-xs font-medium">Fecha de apertura</span>
               </div>
 
               <p className="text-sm font-bold text-slate-800">
@@ -173,9 +138,7 @@ export const AporteInformacion = ({
               <div className="mb-2 flex items-center gap-2 text-emerald-700">
                 <CalendarDays size={15} />
 
-                <span className="text-xs font-medium">
-                  Válido hasta
-                </span>
+                <span className="text-xs font-medium">Válido hasta</span>
               </div>
 
               <p className="text-sm font-bold text-emerald-800">

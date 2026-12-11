@@ -94,3 +94,40 @@ export const getAporte = catchAsync(async (req, res, next) => {
     data: aporteDetalle,
   });
 });
+
+export const aprobarAporte = catchAsync(async (req, res, next) => {
+  const { planId, aporteId } = req.params;
+  // const { user } = req;
+
+  const aporteAprobado = await planService.aprobarAporte(planId, aporteId);
+
+  res.status(200).json({
+    success: true,
+    data: aporteAprobado,
+  });
+});
+
+export const rechazarAporte = catchAsync(async (req, res, next) => {
+  const { planId, aporteId } = req.params;
+
+  const aporte = await planService.rechazarAporte(planId, aporteId, req.body);
+
+  res.status(200).json({
+    status: "success",
+    message: "Aportación rechazada correctamente",
+    data: aporte,
+  });
+});
+
+export const updateAporte = catchAsync(async (req, res, next) => {
+  const { planId, aporteId } = req.params;
+  const user = req.user;
+
+  const aporte = await planService.updateAporte(planId, aporteId, req.body, user);
+
+  res.status(200).json({
+    status: "success",
+    message: "Aportación rechazada correctamente",
+    data: aporte,
+  });
+});

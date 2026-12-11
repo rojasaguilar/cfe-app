@@ -1,28 +1,35 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import {
-  ClipboardList,
-  ArrowLeft,
-  LoaderCircle,
-} from "lucide-react";
+import { ClipboardList, ArrowLeft, LoaderCircle } from "lucide-react";
 
 import AportePanel from "./AportePanel";
 import SelectorEmpleadosModal from "./SelectorEmpleadosModal";
 
 import { Modal } from "../../../components/Modal.jsx";
 
-const AporteBuilder = ({
+export const AporteBuilder = ({
   planId,
-  ofertas = [],
-  empleados = [],
+  ofertas,
+  empleados,
   renderOfertas,
   onSubmit,
   onCancel,
+  onSuccess,
+  initialAportacion = [],
+  mode = "create",
 }) => {
   const navigate = useNavigate();
 
-  const [aportacion, setAportacion] = useState([]);
+  const [aportacion, setAportacion] = useState(() =>
+    initialAportacion.map((item) => ({
+      ofertaId: item.ofertaId,
+      empleados: [...item.empleados],
+    })),
+  );
+
+  const isEditing = mode === "edit";
+
   const [ofertaSeleccionada, setOfertaSeleccionada] = useState(null);
 
   const [saving, setSaving] = useState(false);
@@ -32,8 +39,7 @@ const AporteBuilder = ({
   // Obtener empleados propuestos para una oferta
   const getEmpleadosPropuestos = (ofertaId) => {
     return (
-      aportacion.find((item) => item.ofertaId === ofertaId)
-        ?.empleados ?? []
+      aportacion.find((item) => item.ofertaId === ofertaId)?.empleados ?? []
     );
   };
 
@@ -47,9 +53,7 @@ const AporteBuilder = ({
     const ofertaId = ofertaSeleccionada.ofertaid;
 
     setAportacion((prev) => {
-      const nuevasOfertas = prev.filter(
-        (item) => item.ofertaId !== ofertaId,
-      );
+      const nuevasOfertas = prev.filter((item) => item.ofertaId !== ofertaId);
 
       if (empleadosId.length === 0) {
         return nuevasOfertas;
@@ -69,9 +73,7 @@ const AporteBuilder = ({
 
   // Eliminar una oferta completa
   const handleEliminarOferta = (ofertaId) => {
-    setAportacion((prev) =>
-      prev.filter((item) => item.ofertaId !== ofertaId),
-    );
+    setAportacion((prev) => prev.filter((item) => item.ofertaId !== ofertaId));
   };
 
   // Eliminar un empleado de una oferta
@@ -82,9 +84,7 @@ const AporteBuilder = ({
           item.ofertaId === ofertaId
             ? {
                 ...item,
-                empleados: item.empleados.filter(
-                  (id) => id !== empleadoId,
-                ),
+                empleados: item.empleados.filter((id) => id !== empleadoId),
               }
             : item,
         )
@@ -157,7 +157,6 @@ const AporteBuilder = ({
 
   return (
     <section className="space-y-6">
-
       {/* Encabezado */}
       <header className="flex items-start gap-4">
         <button
@@ -181,24 +180,20 @@ const AporteBuilder = ({
             </span>
           </div>
 
-          <h1 className="text-2xl font-bold text-slate-800">
-            Nueva aportación
+          <h1 className="text-xl font-semibold text-slate-900">
+            {isEditing ? "Editar aportación" : "Nueva aportación"}
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Selecciona las ofertas de capacitación y propón
-            a los empleados de tu departamento.
+            Selecciona las ofertas de capacitación y propón a los empleados de
+            tu departamento.
           </p>
         </div>
       </header>
 
       {/* Área de trabajo */}
-      <fieldset
-        disabled={saving || success}
-        className="min-w-0"
-      >
+      <fieldset disabled={saving || success} className="min-w-0">
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
-
           {/* Catálogo de capacitación */}
           <main className="min-w-0">
             {renderOfertas({
@@ -222,7 +217,6 @@ const AporteBuilder = ({
               onEnviar={() => handleSubmit(true)}
             />
           </aside>
-
         </div>
       </fieldset>
 
@@ -232,9 +226,7 @@ const AporteBuilder = ({
           key={ofertaSeleccionada.ofertaid}
           oferta={ofertaSeleccionada}
           empleados={empleados}
-          seleccionados={getEmpleadosPropuestos(
-            ofertaSeleccionada.ofertaid,
-          )}
+          seleccionados={getEmpleadosPropuestos(ofertaSeleccionada.ofertaid)}
           onConfirmar={handleConfirmarEmpleados}
           onClose={() => setOfertaSeleccionada(null)}
         />
@@ -249,17 +241,16 @@ const AporteBuilder = ({
                      justify-center bg-slate-950/40
                      backdrop-blur-sm p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl
-                          bg-white p-8 text-center shadow-xl">
-
-            <div className="mx-auto flex h-16 w-16
+          <div
+            className="w-full max-w-sm rounded-2xl
+                          bg-white p-8 text-center shadow-xl"
+          >
+            <div
+              className="mx-auto flex h-16 w-16
                             items-center justify-center
-                            rounded-2xl bg-emerald-50">
-
-              <LoaderCircle
-                size={32}
-                className="animate-spin text-[#006B45]"
-              />
+                            rounded-2xl bg-emerald-50"
+            >
+              <LoaderCircle size={32} className="animate-spin text-[#006B45]" />
             </div>
 
             <h2 className="mt-5 text-lg font-semibold text-slate-800">
@@ -267,14 +258,13 @@ const AporteBuilder = ({
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              Estamos registrando las propuestas de
-              capacitación de tu departamento.
+              Estamos registrando las propuestas de capacitación de tu
+              departamento.
             </p>
 
             <p className="mt-4 text-xs font-medium text-slate-400">
               Por favor, espera un momento.
             </p>
-
           </div>
         </div>
       )}
@@ -288,7 +278,6 @@ const AporteBuilder = ({
           onClose={handleCloseModal}
         />
       )}
-
     </section>
   );
 };

@@ -4,6 +4,7 @@ import { protect, restrictTo } from "../auth/auth.controller.js";
 import { validate } from "../../middlewares/validate.data.js";
 import { createPlanSchema } from "./dtos/create.plan.dto.js";
 import { createAporteSchema } from "./dtos/createAporte.dto.js";
+import { rechazarAporteSchema } from "./dtos/rechazarAporte.dto.js";
 
 const router = express.Router();
 
@@ -40,13 +41,25 @@ router
     planController.createAporte,
   );
 
-router.get(
-  "/:planId/aportes/:aporteId",
-  restrictTo("administrador", "jefe-departamento"),
-  planController.getAporte,
+router
+  .route("/:planId/aportes/:aporteId")
+  .get(
+    restrictTo("administrador", "jefe-departamento"),
+    planController.getAporte,
+  )
+  .patch(restrictTo("jefe-departamento"), planController.updateAporte);
+
+router.patch(
+  "/:planId/aportes/:aporteId/aprobar",
+  restrictTo("administrador"),
+  planController.aprobarAporte,
 );
 
-//   .patch(restrictTo("administrador"), planController.updatePlaza)
-//   .delete(restrictTo("administrador"), planController.deletePlaza);
+router.patch(
+  "/:planId/aportes/:aporteId/rechazar",
+  restrictTo("administrador"),
+  validate(rechazarAporteSchema),
+  planController.rechazarAporte,
+);
 
 export default router;

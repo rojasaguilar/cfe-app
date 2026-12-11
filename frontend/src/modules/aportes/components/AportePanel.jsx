@@ -165,7 +165,7 @@ const AportePanel = ({
 
       {/* Acciones */}
       <footer className="space-y-3 border-t border-slate-100 bg-slate-50/50 p-4">
-
+{/* 
         <button
           type="button"
           disabled={saving || success}
@@ -177,7 +177,7 @@ const AportePanel = ({
         >
           <Save size={17} />
           Guardar borrador
-        </button>
+        </button> */}
 
         <button
           type="button"

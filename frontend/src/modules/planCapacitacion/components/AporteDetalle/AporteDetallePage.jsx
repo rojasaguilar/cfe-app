@@ -1,5 +1,4 @@
-import { useParams, Link } from "react-router-dom";
-import { AlertCircle, RefreshCw, ArrowLeft } from "lucide-react";
+import { useParams } from "react-router-dom";
 
 import { useAporteDetalle } from "./hooks/useAporteDetalle.js";
 
@@ -10,8 +9,10 @@ import { AporteTimeline } from "./Components/AporteTimeline.jsx";
 import { AporteOfertas } from "./Components/AporteOfertas.jsx";
 import { AporteDetalleSkeleton } from "./Components/AporteDetalleSkeleton.jsx";
 import { AporteDetalleError } from "./Components/AporteDetalleError.jsx";
+import { AporteAcciones } from "./Components/AporteAcciones.jsx";
 
 import { useAuth } from "../../../../context/AuthContext.jsx";
+import { AporteEditarAccion } from "./Components/AporteEditarAccion.jsx";
 
 const PageContainer = ({ children }) => (
   <main className="min-h-full bg-slate-50/70">
@@ -30,7 +31,9 @@ export const AporteDetallePage = () => {
     aporteId,
   );
 
-  // const backPath = getAporteBackPath(planId, user?.rol);
+  const isAdmin = user.user?.rol === "administrador";
+
+  const isJefe = user.user?.rol === "jefe-departamento";
 
   if (loading || authLoading) {
     return (
@@ -43,11 +46,7 @@ export const AporteDetallePage = () => {
   if (error || !aporte) {
     return (
       <PageContainer>
-        <AporteDetalleError
-          message={error}
-          // backPath={backPath}
-          onRetry={refetch}
-        />
+        <AporteDetalleError message={error} onRetry={refetch} />
       </PageContainer>
     );
   }
@@ -57,8 +56,32 @@ export const AporteDetallePage = () => {
       <AporteDetalleHeader
         departamento={aporte.departamento}
         estado={aporte.estado}
-        // backPath={backPath}
       />
+
+      {/* ACCIONES DEL ADMINISTRADOR */}
+
+      {isAdmin && (
+        <AporteAcciones
+          key={aporteId}
+          planId={planId}
+          aporteId={aporteId}
+          departamento={aporte.departamento}
+          estado={aporte.estado}
+          onSuccess={refetch}
+        />
+      )}
+
+      {/* ACCIONES DEL JEFE DE DEPARTAMENTO */}
+
+      {isJefe && (
+        <AporteEditarAccion
+          planId={planId}
+          aporteId={aporteId}
+          estado={aporte.estado}
+          plan={aporte.plan}
+          motivoRechazo={aporte.motivorechazo}
+        />
+      )}
 
       <AporteResumen resumen={aporte.resumen} />
 

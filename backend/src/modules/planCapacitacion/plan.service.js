@@ -883,13 +883,13 @@ export const getAporte = async (planId, aporteId, user) => {
       AND a.aporteId = $2
   `;
 
- if (rol === "jefe-departamento") {
-  queryStr += `
+  if (rol === "jefe-departamento") {
+    queryStr += `
     AND ${jefeActualCondition("$3")}
   `;
 
-  params.push(empleadoid);
-}
+    params.push(empleadoid);
+  }
 
   const result = await db.query(queryStr, params);
 
@@ -912,4 +912,398 @@ export const getAporte = async (planId, aporteId, user) => {
   }
 
   return aporte;
+};
+
+export const aprobarAporte = async (planId, aporteId) => {
+  const db = Database.getInstance();
+  console.log("intento");
+
+  const result = await db.query(
+    `UPDATE aportes_planCapacitacion
+     SET
+       estado = 'APROBADA',
+       fechaRevision = NOW(),
+       motivoRechazo = NULL
+
+     WHERE planId = $1
+       AND aporteId = $2
+       AND estado = 'ENVIADA'
+
+     RETURNING *`,
+    [planId, aporteId],
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError(
+      "aporte_service",
+      "La aportación no existe o no se encuentra pendiente de revisión",
+      409,
+    );
+  }
+
+  return result.rows[0];
+};
+
+export const rechazarAporte = async (planId, aporteId, data) => {
+  const { motivoRechazo } = data;
+
+  const db = Database.getInstance();
+
+  return db.transaction(async (client) => {
+    // 1. Verificar que la aportación exista
+    // y pertenezca al plan de capacitación
+
+    const aporteResult = await db.query(
+      `SELECT aporteId, estado
+       FROM aportes_planCapacitacion
+       WHERE planId = $1
+         AND aporteId = $2
+       FOR UPDATE`,
+      [planId, aporteId],
+      client,
+    );
+
+    if (aporteResult.rowCount === 0) {
+      throw new AppError(
+        "aporte_service",
+        "La aportación no existe en este plan de capacitación",
+        404,
+      );
+    }
+
+    const aporte = aporteResult.rows[0];
+
+    // 2. Validar transición de estado
+
+    if (aporte.estado !== "ENVIADA") {
+      throw new AppError(
+        "aporte_service",
+        `No se puede rechazar una aportación en estado ${aporte.estado}`,
+        409,
+      );
+    }
+
+    // 3. Rechazar aportación
+
+    const result = await db.query(
+      `UPDATE aportes_planCapacitacion
+       SET
+         estado = 'RECHAZADA',
+         fechaRevision = NOW(),
+         motivoRechazo = $3
+       WHERE planId = $1
+         AND aporteId = $2
+         AND estado = 'ENVIADA'
+       RETURNING *`,
+      [planId, aporteId, motivoRechazo],
+      client,
+    );
+
+    return result.rows[0];
+  });
+};
+
+export const updateAporte = async (planId, aporteId, aporteData, user) => {
+  const db = Database.getInstance();
+
+  console.log(planId, aporteId, aporteData, user);
+
+  const { enviar, ofertas } = aporteData;
+  const { rol, empleadoid } = user;
+
+  if (rol !== "jefe-departamento") {
+    throw new AppError(
+      "aporte_service",
+      "No tienes permisos para editar esta aportación",
+      403,
+    );
+  }
+
+  return db.transaction(async (client) => {
+    // ==========================================
+    // 1. VALIDAR PLAN DE CAPACITACIÓN
+    // ==========================================
+
+    const planResult = await db.query(
+      `SELECT
+        planId,
+        estado,
+        validoHasta,
+        validoHasta > NOW() AS vigente
+
+       FROM planCapacitacion
+
+       WHERE planId = $1
+
+       FOR SHARE`,
+      [planId],
+      client,
+    );
+
+    if (planResult.rowCount === 0) {
+      throw new AppError(
+        "aporte_service",
+        "El plan de capacitación no existe",
+        404,
+      );
+    }
+
+    const plan = planResult.rows[0];
+
+    if (plan.estado !== "ABIERTO" || !plan.vigente) {
+      throw new AppError(
+        "aporte_service",
+        "El plan de capacitación no admite modificaciones",
+        409,
+      );
+    }
+
+    // ==========================================
+    // 2. VALIDAR APORTACIÓN
+    // ==========================================
+
+    const aporteResult = await db.query(
+      `SELECT
+        a.aporteId,
+        a.departamentoId,
+        a.responsableId,
+        a.estado
+
+       FROM aportes_planCapacitacion a
+
+       WHERE a.planId = $1
+         AND a.aporteId = $2
+
+       FOR UPDATE`,
+      [planId, aporteId],
+      client,
+    );
+
+    if (aporteResult.rowCount === 0) {
+      throw new AppError("aporte_service", "La aportación no existe", 404);
+    }
+
+    const aporte = aporteResult.rows[0];
+
+    // ==========================================
+    // 3. VALIDAR JEFE ACTUAL DEL DEPARTAMENTO
+    // ==========================================
+
+    const responsableResult = await db.query(
+      `SELECT e.empleadoId
+
+       FROM empleado e
+
+       INNER JOIN plaza p
+         ON p.plazaId = e.plazaId
+
+       INNER JOIN puesto pu
+         ON pu.puestoId = p.puestoId
+
+       INNER JOIN departamento d
+         ON d.departamentoId = p.departamentoId
+
+       WHERE e.empleadoId = $1
+         AND d.departamentoId = $2
+         AND pu.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+         AND e.activo IS TRUE
+         AND p.activo IS TRUE
+         AND pu.activo IS TRUE
+         AND d.activo IS TRUE
+
+       FOR SHARE OF e, p, pu, d`,
+      [empleadoid, aporte.departamentoid],
+      client,
+    );
+
+    if (responsableResult.rowCount === 0) {
+      throw new AppError(
+        "aporte_service",
+        "No eres el responsable actual de este departamento",
+        403,
+      );
+    }
+
+    // ==========================================
+    // 4. VALIDAR ESTADO DE LA APORTACIÓN
+    // ==========================================
+
+    const estadosEditables = ["BORRADOR", "RECHAZADA"];
+
+    if (!estadosEditables.includes(aporte.estado)) {
+      throw new AppError(
+        "aporte_service",
+        `No se puede editar una aportación en estado ${aporte.estado}`,
+        409,
+      );
+    }
+
+    // ==========================================
+    // 5. OBTENER OFERTAS Y EMPLEADOS ÚNICOS
+    // ==========================================
+
+    const ofertaIds = [...new Set(ofertas.map((oferta) => oferta.ofertaId))];
+
+    const empleadoIds = [
+      ...new Set(ofertas.flatMap((oferta) => oferta.empleados)),
+    ];
+
+    if (enviar && (ofertaIds.length === 0 || empleadoIds.length === 0)) {
+      throw new AppError(
+        "aporte_service",
+        "Debes proponer al menos una asignación para enviar la aportación",
+        400,
+      );
+    }
+
+    // ==========================================
+    // 6. VALIDAR OFERTAS
+    // ==========================================
+
+    const ofertasResult = await db.query(
+      `SELECT ofertaId
+
+       FROM oferta_planCapacitacion
+
+       WHERE planId = $1
+         AND ofertaId = ANY($2::UUID[])
+
+       FOR SHARE`,
+      [planId, ofertaIds],
+      client,
+    );
+
+    if (ofertasResult.rowCount !== ofertaIds.length) {
+      throw new AppError(
+        "aporte_service",
+        "Una o más ofertas no existen o no pertenecen al plan de capacitación",
+        400,
+      );
+    }
+
+    // ==========================================
+    // 7. VALIDAR EMPLEADOS
+    // ==========================================
+
+    const empleadosResult = await db.query(
+      `SELECT e.empleadoId
+
+       FROM empleado e
+
+       INNER JOIN plaza p
+         ON p.plazaId = e.plazaId
+
+       WHERE e.empleadoId = ANY($1::UUID[])
+         AND p.departamentoId = $2
+         AND e.activo IS TRUE
+         AND p.activo IS TRUE
+
+       FOR SHARE OF e, p`,
+      [empleadoIds, aporte.departamentoid],
+      client,
+    );
+
+    if (empleadosResult.rowCount !== empleadoIds.length) {
+      throw new AppError(
+        "aporte_service",
+        "Uno o más empleados están inactivos o no pertenecen al departamento",
+        400,
+      );
+    }
+
+    // ==========================================
+    // 8. ELIMINAR ASIGNACIONES ANTERIORES
+    // ==========================================
+
+    await db.query(
+      `DELETE FROM aportacion_cursos_empleados
+       WHERE aporteId = $1`,
+      [aporteId],
+      client,
+    );
+
+    // ==========================================
+    // 9. PREPARAR NUEVAS ASIGNACIONES
+    // ==========================================
+
+    const asignaciones = new Map();
+
+    for (const oferta of ofertas) {
+      for (const empleadoId of oferta.empleados) {
+        const key = `${oferta.ofertaId}:${empleadoId}`;
+
+        asignaciones.set(key, {
+          ofertaId: oferta.ofertaId,
+          empleadoId,
+        });
+      }
+    }
+
+    const nuevasAsignaciones = [...asignaciones.values()];
+
+    // ==========================================
+    // 10. INSERTAR NUEVAS ASIGNACIONES
+    // ==========================================
+
+    if (nuevasAsignaciones.length > 0) {
+      const ofertasAsignadasIds = nuevasAsignaciones.map(
+        (asignacion) => asignacion.ofertaId,
+      );
+
+      const empleadosAsignadosIds = nuevasAsignaciones.map(
+        (asignacion) => asignacion.empleadoId,
+      );
+
+      await db.query(
+        `INSERT INTO aportacion_cursos_empleados (
+      aporteId,
+      planId,
+      ofertaId,
+      empleadoId
+    )
+    SELECT
+      $1::UUID,
+      $2::UUID,
+      asignaciones.ofertaId,
+      asignaciones.empleadoId
+    FROM UNNEST(
+      $3::UUID[],
+      $4::UUID[]
+    ) AS asignaciones(ofertaId, empleadoId)`,
+        [aporteId, planId, ofertasAsignadasIds, empleadosAsignadosIds],
+        client,
+      );
+    }
+
+    // ==========================================
+    // 11. ACTUALIZAR APORTACIÓN
+    // ==========================================
+
+    const nuevoEstado = enviar ? "ENVIADA" : "BORRADOR";
+
+    const result = await db.query(
+      `UPDATE aportes_planCapacitacion
+
+   SET
+     estado = $3::VARCHAR(20),
+
+     fechaEnvio = CASE
+       WHEN $3::VARCHAR(20) = 'ENVIADA' THEN NOW()
+       ELSE NULL
+     END,
+
+     fechaRevision = NULL,
+     motivoRechazo = NULL,
+     responsableId = $4
+
+   WHERE planId = $1
+     AND aporteId = $2
+
+   RETURNING *`,
+      [planId, aporteId, nuevoEstado, empleadoid],
+      client,
+    );
+
+    return result.rows[0];
+  });
 };
