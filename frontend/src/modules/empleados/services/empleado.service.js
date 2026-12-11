@@ -85,7 +85,7 @@ export const getCuentaUsuario = async (empleadoId) => {
 
 export const getEmpleadosDepartamento = async (empleadoId) => {
   try {
-    const response = await api.get(`/empleados/departamento/${empleadoId}`);
+    const response = await api.get(`/empleados`);
     return response.data;
   } catch (error) {
     if (error.response) {

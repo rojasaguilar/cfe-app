@@ -152,9 +152,9 @@ export const Layout = () => {
           <div className="flex-1"></div>
 
           <div className="flex flex-col gap-6 mt-8 text-gray-500 w-full items-center">
-            <button className="hover:text-gray-800 transition-colors">
+            {/* <button className="hover:text-gray-800 transition-colors">
               <MessageSquare size={24} strokeWidth={1.5} />
-            </button>
+            </button> */}
             <button className="hover:text-gray-800 transition-colors">
               <Bell size={24} strokeWidth={1.5} />
             </button>
