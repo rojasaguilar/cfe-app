@@ -24,5 +24,6 @@ export const createBateriaSchema = z.object({
       required_error: "Debes proporcionar el arreglo de cursos",
       invalid_type_error: "El campo cursos debe ser un arreglo",
     })
-    .min(1, { message: "Debe incluir al menos un curso" }),
+    .min(1, { message: "Debe incluir al menos un curso" })
+    .max(15, { message: "Limite de 15 curso por bateria alcanzado" }),
 });
