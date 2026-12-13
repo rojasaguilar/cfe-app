@@ -1,8 +1,13 @@
 import { useState, useEffect } from "react";
 import { getNecesidades } from "../necesidades.service.js";
+
+import { Plus } from "lucide-react";
+
 import { Modal } from "../../../components/Modal.jsx";
 import { NecesidadCard } from "./../components/NecesidadCard.jsx";
 import { NecesidadDetalle } from "./../components/NecesidadDetalle.jsx";
+import { useAuth } from "./../../../context/AuthContext.jsx";
+import { Link, useNavigate } from "react-router-dom";
 
 const filtros = [
   { value: "PENDIENTE", label: "Pendientes" },
@@ -27,6 +32,11 @@ export const NecesidadesPage = () => {
   const [filtro, setFiltro] = useState("PENDIENTE");
   const [search, setSearch] = useState("");
   const [selectedNecesidad, setSelectedNecesidad] = useState(null);
+
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const isJefe = user?.user?.rol === "jefe-departamento";
 
   const fetchNecesidades = async () => {
     try {
@@ -115,15 +125,15 @@ export const NecesidadesPage = () => {
               </p>
             </div>
 
-            {/* <button
-              type="button"
-              onClick={fetchNecesidades}
-              disabled={loading}
-              className="flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-medium transition hover:bg-white/20 disabled:opacity-50"
-            >
-              <span className={loading ? "animate-spin" : ""}>↻</span>
-              Actualizar
-            </button> */}
+            {isJefe && (
+              <Link
+                to="/necesidades/solicitar"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#006B45] shadow-sm transition hover:bg-emerald-50"
+              >
+                <Plus size={19} />
+                Nueva necesidad
+              </Link>
+            )}
           </div>
         </header>
 

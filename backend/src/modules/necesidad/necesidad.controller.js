@@ -2,12 +2,12 @@ import catchAsync from "../../utils/catchAsync.js";
 import { AppError } from "../../utils/error.js";
 import * as necesidadService from "./necesidad.service.js";
 
-// --- CREAR ---
 export const createNecesidad = catchAsync(async (req, res, next) => {
   const data = req.body;
-  // console.log(req.user);
 
   const { empleadoid } = req.user;
+
+  console.log("empleado d", empleadoid)
 
   const newNecesidad = await necesidadService.createNecesidad(data, empleadoid);
 

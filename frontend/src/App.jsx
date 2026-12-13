@@ -16,14 +16,13 @@ import { SSEProvider } from "./context/SSEContext";
 import { PlanTab } from "./modules/planCapacitacion/components/PlanTab";
 import { PlanesCapacitacionPage } from "./modules/planCapacitacion/pages/PlanesCapacitacionPage";
 import { NecesidadesPage } from "./modules/necesidades/pages/NecesidadesPage";
-import { ImportarOfertaPage } from "./modules/planCapacitacion/pages/ImportarOfertaPage";
 import { CrearPlanPage } from "./modules/planCapacitacion/pages/CrearPlanPage";
 import { PlanDetallePage } from "./modules/planCapacitacion/pages/PlanDetallePage";
-import AporteBuilder from "./modules/aportes/components/AporteBuilder";
 import { CreateAportePage } from "./modules/aportes/pages/CreateAportePage";
 import { AporteDetallePage } from "./modules/planCapacitacion/components/AporteDetalle/AporteDetallePage";
 import { MisAportacionesPage } from "./modules/planCapacitacion/pages/MisAportacionesPage";
 import { EditAportePage } from "./modules/planCapacitacion/pages/EditarAportePage";
+import { CrearNecesidadPage } from "./modules/necesidades/pages/CrearNecesidadPage";
 
 function App() {
   return (
@@ -69,12 +68,14 @@ function App() {
 
                 <Route path="/cursos" element={<CursosPage />} />
                 <Route path="/baterias" element={<BateriasPage />} />
-                <Route path="/necesidades" element={<NecesidadesPage />} />
-                {/* <Route
-                  path="/planes-capacitacion"
-                  element={<PlanesCapacitacionPage />}
-                />
-                  <Route path="/planes-capacitacion/nuevo" element={<CrearPlanPage />} /> */}
+
+                {/* NECESIDADES */}
+                <Route path="/necesidades">
+                  <Route index element={<NecesidadesPage />} />
+                  <Route path="solicitar" element={<CrearNecesidadPage />} />
+                </Route>
+
+                {/* PLANES CAPACITACION */}
 
                 <Route path="planes-capacitacion">
                   <Route index element={<PlanesCapacitacionPage />} />

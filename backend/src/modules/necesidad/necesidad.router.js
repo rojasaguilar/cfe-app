@@ -31,4 +31,13 @@ router
     necesidadController.aprobarNecesidad,
   );
 
+  // router
+  // .route("/:necesidadId/rechazar")
+  // .patch(
+  //   restrictTo("administrador"),
+  //   validate(aprobarNecesidadSchema),
+  //   necesidadController.aprobarNecesidad,
+  // );
+
+
 export default router;

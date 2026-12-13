@@ -7,14 +7,8 @@ import {
   DialogActions,
 } from "@mui/material";
 
-import {
-  Search,
-  Users,
-  Check,
-  X,
-  MapPin,
-  CalendarDays,
-} from "lucide-react";
+import { Search, Users, Check, X, MapPin, CalendarDays } from "lucide-react";
+import { SelectorMultiplesEmpleados } from "../../empleados/components/SelectorMultiplesEmpleados";
 
 const SelectorEmpleadosModal = ({
   oferta,
@@ -24,9 +18,7 @@ const SelectorEmpleadosModal = ({
   onClose,
 }) => {
   const [busqueda, setBusqueda] = useState("");
-  const [seleccion, setSeleccion] = useState(
-    () => new Set(seleccionados),
-  );
+  const [seleccion, setSeleccion] = useState(() => new Set(seleccionados));
 
   const empleadosFiltrados = empleados.filter((empleado) => {
     const texto = `
@@ -99,10 +91,14 @@ const SelectorEmpleadosModal = ({
 
       <DialogContent dividers>
         {/* Oferta seleccionada */}
-        <div className="mb-5 rounded-xl border border-emerald-100
-                        bg-emerald-50/60 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider
-                        text-emerald-700">
+        <div
+          className="mb-5 rounded-xl border border-emerald-100
+                        bg-emerald-50/60 p-4"
+        >
+          <p
+            className="text-xs font-semibold uppercase tracking-wider
+                        text-emerald-700"
+          >
             Oferta seleccionada
           </p>
 
@@ -152,65 +148,21 @@ const SelectorEmpleadosModal = ({
             {empleadosFiltrados.length} empleados encontrados
           </span>
 
-          <span className="rounded-full bg-emerald-100 px-3 py-1
-                           text-xs font-semibold text-emerald-800">
+          <span
+            className="rounded-full bg-emerald-100 px-3 py-1
+                           text-xs font-semibold text-emerald-800"
+          >
             {seleccion.size} seleccionados
           </span>
         </div>
 
         {/* Lista */}
-        <div className="max-h-[350px] space-y-2 overflow-y-auto">
-          {empleadosFiltrados.map((empleado) => {
-            const checked = seleccion.has(empleado.empleadoid);
-
-            return (
-              <button
-                type="button"
-                key={empleado.empleadoid}
-                aria-pressed={checked}
-                onClick={() =>
-                  toggleEmpleado(empleado.empleadoid)
-                }
-                className={`flex w-full items-center gap-3 rounded-xl
-                            border p-3 text-left transition ${
-                  checked
-                    ? "border-emerald-300 bg-emerald-50"
-                    : "border-slate-200 bg-white hover:bg-slate-50"
-                }`}
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center
-                                justify-center rounded-full bg-slate-200
-                                text-xs font-bold text-slate-600">
-                  {empleado.nombres?.[0]}
-                  {empleado.apellidos?.[0]}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-800">
-                    {empleado.nombres} {empleado.apellidos}
-                  </p>
-
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {empleado.rpe
-                      ? `RPE: ${empleado.rpe}`
-                      : "Empleado del departamento"}
-                  </p>
-                </div>
-
-                <div
-                  className={`flex h-5 w-5 shrink-0 items-center
-                              justify-center rounded-md border ${
-                    checked
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-300 bg-white"
-                  }`}
-                >
-                  {checked && <Check size={14} />}
-                </div>
-              </button>
-            );
-          })}
-
+        <div className="max-h-87.5 space-y-2 overflow-y-auto">
+          <SelectorMultiplesEmpleados
+            empleados={empleadosFiltrados}
+            toggleEmpleado={toggleEmpleado}
+            seleccion={seleccion}
+          />
           {empleadosFiltrados.length === 0 && (
             <p className="py-8 text-center text-sm text-slate-400">
               No se encontraron empleados.

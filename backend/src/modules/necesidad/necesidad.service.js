@@ -11,35 +11,91 @@ import {
 export const createNecesidad = async (necesidadData, empleadoId) => {
   const db = Database.getInstance();
 
-  const estadoNecesidad = necesidadData.borrador ? "BORRADOR" : "PENDIENTE";
+  const { borrador, tema, empleados = [], cursos = [] } = necesidadData;
 
-  const estadoAporte = necesidadData.borrador ? "BORRADOR" : "ENVIADO";
+  const estadoNecesidad = borrador ? "BORRADOR" : "PENDIENTE";
+  const estadoAporte = borrador ? "BORRADOR" : "ENVIADO";
 
-  const empleadosId = necesidadData.empleados?.map((e) => e.empleadoId) ?? [];
+  const empleadosIds = [...new Set(empleados.map((e) => e.empleadoId))];
+  const cursosIds = [...new Set(cursos.map((c) => c.cursoId))];
 
-  const cursosId = necesidadData.cursos?.map((c) => c.cursoId) ?? [];
-
-  // 1. Validar autorización
-  const departamento = await db.query(
-    `SELECT departamentoid
-     FROM departamento
-     WHERE responsableid = $1`,
-    [empleadoId],
-  );
-
-  if (departamento.rowCount === 0)
-    throw new AppError(
-      "necesidad_service",
-      "Empleado no tiene permiso para aportar necesidad",
-      403,
+  const necesidad = await db.transaction(async (client) => {
+    const departamentoResult = await db.query(
+      `SELECT d.departamentoId
+       FROM empleado e
+       INNER JOIN plaza p
+         ON p.plazaId = e.plazaId
+       INNER JOIN puesto pu
+         ON pu.puestoId = p.puestoId
+       INNER JOIN departamento d
+         ON d.departamentoId = p.departamentoId
+       WHERE e.empleadoId = $1
+         AND pu.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+         AND e.activo IS TRUE
+         AND p.activo IS TRUE
+         AND pu.activo IS TRUE
+         AND d.activo IS TRUE
+       FOR SHARE OF e, p, pu, d`,
+      [empleadoId],
+      client,
     );
 
-  const departamentoId = departamento.rows[0].departamentoid;
+    if (departamentoResult.rowCount === 0) {
+      throw new AppError(
+        "necesidad_service",
+        "Empleado no tiene permiso para aportar necesidad",
+        403,
+      );
+    }
 
-  // 2. Registrar necesidad y aporte inicial
-  const transactResult = await db.transaction(async (client) => {
-    // 2.1 Registrar necesidad
-    const newNecesidad = await db.query(
+    const { departamentoid: departamentoId } = departamentoResult.rows[0];
+
+    console.log(departamentoId)
+
+    if (empleadosIds.length > 0) {
+      const empleadosResult = await db.query(
+        `SELECT e.empleadoId
+         FROM empleado e
+         INNER JOIN plaza p
+           ON p.plazaId = e.plazaId
+         WHERE e.empleadoId = ANY($1::UUID[])
+           AND p.departamentoId = $2
+           AND e.activo IS TRUE
+           AND p.activo IS TRUE
+         FOR SHARE OF e, p`,
+        [empleadosIds, departamentoId],
+        client,
+      );
+
+      if (empleadosResult.rowCount !== empleadosIds.length) {
+        throw new AppError(
+          "necesidad_service",
+          "Uno o más empleados están inactivos o no pertenecen al departamento",
+          400,
+        );
+      }
+    }
+
+    if (cursosIds.length > 0) {
+      const cursosResult = await db.query(
+        `SELECT cursoId
+         FROM curso
+         WHERE cursoId = ANY($1::UUID[])
+         FOR SHARE`,
+        [cursosIds],
+        client,
+      );
+
+      if (cursosResult.rowCount !== cursosIds.length) {
+        throw new AppError(
+          "necesidad_service",
+          "Uno o más cursos propuestos no existen",
+          400,
+        );
+      }
+    }
+
+    const necesidadResult = await db.query(
       `INSERT INTO necesidad (
         propuestaPor,
         departamentoId,
@@ -47,63 +103,64 @@ export const createNecesidad = async (necesidadData, empleadoId) => {
         estado,
         aceptaAportes
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4, FALSE)
       RETURNING *`,
-      [empleadoId, departamentoId, necesidadData.tema, estadoNecesidad, false],
+      [empleadoId, departamentoId, tema, estadoNecesidad],
       client,
     );
 
-    const necesidad = newNecesidad.rows[0];
+    const nuevaNecesidad = necesidadResult.rows[0];
 
-    // 2.2 Registrar aporte inicial
-    const aporteNecesidad = await db.query(
+    const aporteResult = await db.query(
       `INSERT INTO aporte_necesidad (
-        necesidadid,
-        responsableid,
-        departamentoid,
+        necesidadId,
+        responsableId,
+        departamentoId,
         estado
       )
       VALUES ($1, $2, $3, $4)
-      RETURNING aporteid`,
-      [necesidad.necesidadid, empleadoId, departamentoId, estadoAporte],
+      RETURNING aporteId`,
+      [
+        nuevaNecesidad.necesidadid,
+        empleadoId,
+        departamentoId,
+        estadoAporte,
+      ],
       client,
     );
 
-    const aporteNecesidadId = aporteNecesidad.rows[0].aporteid;
+    const { aporteid: aporteNecesidadId } = aporteResult.rows[0];
 
-    // 2.3 Registrar empleados propuestos
-    if (empleadosId.length > 0) {
+    if (empleadosIds.length > 0) {
       await db.query(
         `INSERT INTO empleados_propuestos_necesidad (
-          aporteid,
-          empleadoid
+          aporteId,
+          empleadoId
         )
-        SELECT $1, UNNEST($2::uuid[])`,
-        [aporteNecesidadId, empleadosId],
+        SELECT $1::UUID, UNNEST($2::UUID[])`,
+        [aporteNecesidadId, empleadosIds],
         client,
       );
     }
 
-    // 2.4 Registrar cursos propuestos
-    if (cursosId.length > 0) {
+    if (cursosIds.length > 0) {
       await db.query(
         `INSERT INTO cursos_propuestos_necesidad (
-          aporteid,
-          cursoid
+          aporteId,
+          cursoId
         )
-        SELECT $1, UNNEST($2::uuid[])`,
-        [aporteNecesidadId, cursosId],
+        SELECT $1::UUID, UNNEST($2::UUID[])`,
+        [aporteNecesidadId, cursosIds],
         client,
       );
     }
 
-    return necesidad;
+    return nuevaNecesidad;
   });
 
-  // 3. Emitir evento después del COMMIT
-  eventEmitter.emit("necesidad.created", transactResult);
+  eventEmitter.emit("necesidad.created", necesidad);
 
-  return transactResult;
+  return necesidad;
 };
 
 export const getNecesidadById = async (necesidadId) => {
@@ -196,7 +253,18 @@ export const getNecesidades = async (user) => {
 
   const { rol, empleadoid } = user;
 
-  const adminQuery = `SELECT
+  if (!["administrador", "jefe-departamento"].includes(rol)) {
+    throw new AppError(
+      "necesidad_service",
+      "No tienes permisos para consultar las necesidades",
+      403,
+    );
+  }
+
+  const params = [];
+
+  let query = `
+    SELECT
       n.necesidadid,
 
       jsonb_build_object(
@@ -263,94 +331,41 @@ export const getNecesidades = async (user) => {
       ) AS empleados
 
     FROM necesidad n
+
     INNER JOIN empleado e
       ON e.empleadoid = n.propuestapor
+
     INNER JOIN departamento d
       ON d.departamentoid = n.departamentoid
+  `;
 
-    ORDER BY n.fechapropuesta DESC`;
+  if (rol === "jefe-departamento") {
+    params.push(empleadoid);
 
-  const jefeDepartamentoQuery = `SELECT
-      n.necesidadid,
+    query += `
+      WHERE EXISTS (
+        SELECT 1
+        FROM empleado ej
+        INNER JOIN plaza pj
+          ON pj.plazaid = ej.plazaid
+        INNER JOIN puesto puj
+          ON puj.puestoid = pj.puestoid
+        WHERE ej.empleadoid = $1
+          AND pj.departamentoid = n.departamentoid
+          AND puj.nombrepuesto = 'JEFE DE DEPARTAMENTO'
+          AND ej.activo IS TRUE
+          AND pj.activo IS TRUE
+          AND puj.activo IS TRUE
+          AND d.activo IS TRUE
+      )
+    `;
+  }
 
-      jsonb_build_object(
-        'empleadoid', e.empleadoid,
-        'nombres', e.nombres,
-        'apellidos', e.apellidos
-      ) AS propuestapor,
+  query += `
+    ORDER BY n.fechapropuesta DESC
+  `;
 
-      jsonb_build_object(
-        'departamentoid', d.departamentoid,
-        'nombre', d.nombre
-      ) AS departamentoid,
-
-      n.tema,
-      n.fechapropuesta,
-      n.fechaenvio,
-      n.fecharesolucion,
-      n.resueltapor,
-      n.estado,
-      n.visibilidad,
-      n.aceptaaportes,
-      n.cursoasignadoid,
-      n.motivorechazo,
-
-      COALESCE(
-        (
-          SELECT jsonb_agg(DISTINCT jsonb_build_object(
-            'cursoid', c.cursoid,
-            'nombrecurso', c.nombre,
-            'codigocurso', c.codigocurso
-          ))
-          FROM aporte_necesidad an
-          INNER JOIN cursos_propuestos_necesidad cpn
-            ON cpn.aporteid = an.aporteid
-          INNER JOIN curso c
-            ON c.cursoid = cpn.cursoid
-          WHERE an.necesidadid = n.necesidadid
-        ),
-        '[]'::jsonb
-      ) AS cursos,
-
-      COALESCE(
-        (
-          SELECT jsonb_agg(DISTINCT jsonb_build_object(
-            'empleadoid', ep.empleadoid,
-            'rpe', ep.rpe,
-            'rtt', ep.rtt,
-            'nombres', ep.nombres,
-            'apellidos', ep.apellidos,
-            'puesto', pu.nombrepuesto
-          ))
-          FROM aporte_necesidad an
-          INNER JOIN empleados_propuestos_necesidad epn
-            ON epn.aporteid = an.aporteid
-          INNER JOIN empleado ep
-            ON ep.empleadoid = epn.empleadoid
-          LEFT JOIN plaza pl
-            ON pl.plazaid = ep.plazaid
-          LEFT JOIN puesto pu
-            ON pu.puestoid = pl.puestoid
-          WHERE an.necesidadid = n.necesidadid
-        ),
-        '[]'::jsonb
-      ) AS empleados
-
-   FROM necesidad n
-INNER JOIN empleado e
-  ON e.empleadoid = n.propuestapor
-INNER JOIN departamento d
-  ON d.departamentoid = n.departamentoid
-
-WHERE n.propuestapor = $1
-AND d.responsableid = $1
-
-ORDER BY n.fechapropuesta DESC`;
-
-  const result =
-    rol === "administrador"
-      ? await db.query(adminQuery)
-      : await db.query(jefeDepartamentoQuery, [empleadoid]);
+  const result = await db.query(query, params);
 
   return result.rows;
 };
