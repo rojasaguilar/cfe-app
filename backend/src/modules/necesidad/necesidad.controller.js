@@ -27,8 +27,11 @@ export const createNecesidad = catchAsync(async (req, res, next) => {
 
 export const getNecesidad = catchAsync(async (req, res, next) => {
   const { necesidadId } = req.params;
+  const { user } = req;
 
-  const necesidad = await necesidadService.getNecesidadById(necesidadId);
+  console.log("el user contro", user);
+
+  const necesidad = await necesidadService.getNecesidadById(necesidadId, user);
 
   res.status(200).json({
     success: true,
@@ -49,25 +52,6 @@ export const getNecesidades = catchAsync(async (req, res, next) => {
   });
 });
 
-// export const aprobarNecesidad = catchAsync(async (req, res, next) => {
-//   // const params = req.query;
-//   const { necesidadId } = req.params;
-//   const { empleadoid } = req.user;
-//   const data = req.body;
-
-//   const necesidadAprovada = await necesidadService.aprobarNecesidad(
-//     necesidadId,
-//     empleadoid,
-//     data,
-//   );
-
-//   res.status(200).json({
-//     success: true,
-//     results: necesidadAprovada.length,
-//     data: necesidadAprovada,
-//   });
-// });
-
 export const transicionarNecesidad = catchAsync(async (req, res, next) => {
   const { necesidadId } = req.params;
 
@@ -81,5 +65,53 @@ export const transicionarNecesidad = catchAsync(async (req, res, next) => {
     success: true,
     message: "Necesidad actualizada correctamente",
     data: necesidad,
+  });
+});
+
+export const createAporteNecesidad = catchAsync(async (req, res, next) => {
+  const { necesidadId } = req.params;
+
+  const aporte = await necesidadService.createAporteNecesidad(
+    necesidadId,
+    req.body,
+    req.user,
+  );
+
+  return res.status(201).json({
+    success: true,
+    message: "Aportación registrada correctamente",
+    data: aporte,
+  });
+});
+
+export const updateAporteNecesidad = catchAsync(async (req, res, next) => {
+  const { necesidadId, aporteId } = req.params;
+
+  const aporte = await necesidadService.updateAporteNecesidad(
+    necesidadId,
+    aporteId,
+    req.body,
+    req.user,
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: "Aportación actualizada correctamente",
+    data: aporte,
+  });
+});
+
+export const getAportesNecesidad = catchAsync(async (req, res, next) => {
+  const { necesidadId } = req.params;
+
+  const aportes = await necesidadService.getAportesNecesidad(
+    necesidadId,
+    req.user,
+  );
+
+  return res.status(200).json({
+    success: true,
+    results: aportes.length,
+    data: aportes,
   });
 });

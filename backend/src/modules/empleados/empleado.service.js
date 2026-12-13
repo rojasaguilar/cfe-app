@@ -2,7 +2,46 @@ import { Database } from "../../config/Database.js";
 import { AppError } from "../../utils/error.js";
 import envVars from "./../../config/config.dotenv.js";
 import bcrypt from "bcrypt";
-// --- CREAR (Create) ---
+
+export const obtenerDepartamentoDeJefe = async (
+  empleadoId,
+  client = undefined,
+) => {
+  const db = Database.getInstance();
+
+  const result = await db.query(
+    `SELECT
+       d.departamentoId,
+       d.nombre
+     FROM empleado e
+     INNER JOIN plaza p
+       ON p.plazaId = e.plazaId
+     INNER JOIN puesto pu
+       ON pu.puestoId = p.puestoId
+     INNER JOIN departamento d
+       ON d.departamentoId = p.departamentoId
+     WHERE e.empleadoId = $1
+       AND pu.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+       AND e.activo IS TRUE
+       AND p.activo IS TRUE
+       AND pu.activo IS TRUE
+       AND d.activo IS TRUE
+     ${client ? "FOR SHARE OF e, p, pu, d" : ""}`,
+    [empleadoId],
+    client,
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "No eres responsable de un departamento activo",
+      403,
+    );
+  }
+
+  return result.rows[0];
+};
+
 export const createEmpleado = async (empleadoData) => {
   const identificadorEmpleado = Object.hasOwn(empleadoData, "rpe")
     ? "rpe"

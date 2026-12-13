@@ -375,3 +375,44 @@ WHERE pl.departamentoId = $1
 
   return organigrama.rows;
 };
+
+export const validarEmpleadosDepartamento = async (
+  empleadosIds,
+  departamentoId,
+  client,
+) => {
+  const db = Database.getInstance();
+
+  const result = await db.query(
+    `SELECT
+       e.empleadoId,
+       e.nombres,
+       e.apellidos,
+       e.rpe,
+       e.rtt,
+       pu.nombrePuesto AS puesto
+     FROM empleado e
+     INNER JOIN plaza p
+       ON p.plazaId = e.plazaId
+     INNER JOIN puesto pu
+       ON pu.puestoId = p.puestoId
+     WHERE e.empleadoId = ANY($1::UUID[])
+       AND p.departamentoId = $2
+       AND e.activo IS TRUE
+       AND p.activo IS TRUE
+       AND pu.activo IS TRUE
+     FOR SHARE OF e, p, pu`,
+    [empleadosIds, departamentoId],
+    client,
+  );
+
+  if (result.rowCount !== empleadosIds.length) {
+    throw new AppError(
+      "necesidad_service",
+      "Uno o más empleados no existen, están inactivos o no pertenecen a tu departamento",
+      422,
+    );
+  }
+
+  return result.rows;
+};

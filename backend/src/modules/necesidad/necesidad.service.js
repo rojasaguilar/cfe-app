@@ -7,6 +7,9 @@ import {
   transicionar,
 } from "./domain/necesidad.state-machine.js";
 
+import { validarEmpleadosDepartamento } from "./../departamentos/depa.service.js";
+import { obtenerDepartamentoDeJefe } from "./../empleados/empleado.service.js";
+
 const PERMISOS_EVENTOS = Object.freeze({
   [NecesidadEvento.APROBAR]: ["administrador"],
 
@@ -236,6 +239,81 @@ const validarCursoDefinitivo = async (cursoId, client) => {
   }
 };
 
+const validarNecesidadParaAportar = (necesidad, departamentoId) => {
+  if (necesidad.departamentoid === departamentoId) {
+    throw new AppError(
+      "necesidad_service",
+      "No puedes registrar una aportación adicional a una necesidad de tu propio departamento",
+      409,
+    );
+  }
+
+  if (necesidad.visibilidad !== "PUBLICA") {
+    throw new AppError(
+      "necesidad_service",
+      "La necesidad no está disponible para otros departamentos",
+      403,
+    );
+  }
+
+  if (necesidad.estado !== NecesidadEstado.PENDIENTE) {
+    throw new AppError(
+      "necesidad_service",
+      "La necesidad ya no se encuentra pendiente de resolución",
+      409,
+    );
+  }
+
+  if (!necesidad.aceptaaportes) {
+    throw new AppError(
+      "necesidad_service",
+      "La necesidad no acepta nuevas aportaciones",
+      409,
+    );
+  }
+};
+
+const obtenerContextoNecesidades = async (user) => {
+  console.log('el rol', user)
+  const { rol, empleadoid } = user;
+
+  if (!["administrador", "jefe-departamento"].includes(rol)) {
+    throw new AppError(
+      "necesidad_service",
+      "No tienes permisos para consultar las necesidades",
+      403,
+    );
+  }
+
+  const isAdmin = rol === "administrador";
+
+  const departamento = isAdmin
+    ? null
+    : await obtenerDepartamentoDeJefe(empleadoid);
+
+  return {
+    isAdmin,
+    departamentoId: departamento?.departamentoid ?? null,
+  };
+};
+
+const NECESIDAD_VISIBLE_CONDITION = `
+  (
+    $1::BOOLEAN
+    OR (
+      d.activo IS TRUE
+      AND (
+        n.departamentoId = $2::UUID
+        OR (
+          n.estado = 'PENDIENTE'
+          AND n.visibilidad = 'PUBLICA'
+          AND n.aceptaAportes IS TRUE
+        )
+      )
+    )
+  )
+`;
+
 export const createNecesidad = async (necesidadData, empleadoId) => {
   const db = Database.getInstance();
 
@@ -386,8 +464,252 @@ export const createNecesidad = async (necesidadData, empleadoId) => {
   return necesidad;
 };
 
-export const getNecesidadById = async (necesidadId) => {
+export const getNecesidadById = async (necesidadId, user) => {
   const db = Database.getInstance();
+
+  const { isAdmin, departamentoId } =
+    await obtenerContextoNecesidades(user);
+
+  const result = await db.query(
+    `SELECT
+      n.necesidadid,
+
+      jsonb_build_object(
+        'empleadoid', e.empleadoid,
+        'nombres', e.nombres,
+        'apellidos', e.apellidos
+      ) AS propuestapor,
+
+      jsonb_build_object(
+        'departamentoid', d.departamentoid,
+        'nombre', d.nombre
+      ) AS departamentoid,
+
+      n.tema,
+      n.fechapropuesta,
+      n.fechaenvio,
+      n.fecharesolucion,
+
+      CASE
+        WHEN r.empleadoid IS NOT NULL THEN
+          jsonb_build_object(
+            'empleadoid', r.empleadoid,
+            'nombres', r.nombres,
+            'apellidos', r.apellidos
+          )
+        ELSE NULL
+      END AS resueltapor,
+
+      n.estado,
+      n.visibilidad,
+      n.aceptaaportes,
+      n.cursoasignadoid,
+      n.motivorechazo,
+
+      CASE
+        WHEN ca.cursoid IS NOT NULL THEN
+          jsonb_build_object(
+            'cursoid', ca.cursoid,
+            'codigocurso', ca.codigocurso,
+            'nombrecurso', ca.nombre
+          )
+        ELSE NULL
+      END AS cursoasignado,
+
+      COALESCE(
+        n.departamentoid = $2::UUID,
+        FALSE
+      ) AS espropia,
+
+      (
+        NOT $1::BOOLEAN
+        AND n.departamentoid <> $2::UUID
+        AND n.estado = 'PENDIENTE'
+        AND n.visibilidad = 'PUBLICA'
+        AND n.aceptaaportes IS TRUE
+        AND ma.aporteid IS NULL
+      ) AS puedeaportar,
+
+      (
+        NOT $1::BOOLEAN
+        AND n.departamentoid <> $2::UUID
+        AND n.estado = 'PENDIENTE'
+        AND n.visibilidad = 'PUBLICA'
+        AND n.aceptaaportes IS TRUE
+        AND ma.aporteid IS NOT NULL
+        AND ma.estado = 'ENVIADO'
+      ) AS puedeeditaraporte,
+
+      COALESCE(
+        cursos.data,
+        '[]'::jsonb
+      ) AS cursos,
+
+      COALESCE(
+        empleados.data,
+        '[]'::jsonb
+      ) AS empleados,
+
+      ma.data AS miaporte,
+
+      jsonb_build_object(
+        'totaldepartamentos', resumen.totaldepartamentos,
+        'totalempleados', resumen.totalempleados,
+        'totalcursos', jsonb_array_length(
+          COALESCE(cursos.data, '[]'::jsonb)
+        )
+      ) AS resumen
+
+    FROM necesidad n
+
+    INNER JOIN empleado e
+      ON e.empleadoid = n.propuestapor
+
+    INNER JOIN departamento d
+      ON d.departamentoid = n.departamentoid
+
+    LEFT JOIN empleado r
+      ON r.empleadoid = n.resueltapor
+
+    LEFT JOIN curso ca
+      ON ca.cursoid = n.cursoasignadoid
+
+    LEFT JOIN LATERAL (
+      SELECT jsonb_agg(
+        DISTINCT jsonb_build_object(
+          'cursoid', c.cursoid,
+          'codigocurso', c.codigocurso,
+          'nombrecurso', c.nombre
+        )
+      ) AS data
+      FROM aporte_necesidad an
+      INNER JOIN cursos_propuestos_necesidad cpn
+        ON cpn.aporteid = an.aporteid
+      INNER JOIN curso c
+        ON c.cursoid = cpn.cursoid
+      WHERE an.necesidadid = n.necesidadid
+        AND (
+          $1::BOOLEAN
+          OR an.estado = 'ENVIADO'
+          OR an.departamentoid = $2::UUID
+        )
+    ) cursos ON TRUE
+
+    LEFT JOIN LATERAL (
+      SELECT jsonb_agg(
+        DISTINCT jsonb_build_object(
+          'empleadoid', ep.empleadoid,
+          'nombres', ep.nombres,
+          'apellidos', ep.apellidos,
+          'rpe', ep.rpe,
+          'rtt', ep.rtt,
+          'puesto', pu.nombrepuesto
+        )
+      ) AS data
+      FROM aporte_necesidad an
+      INNER JOIN empleados_propuestos_necesidad epn
+        ON epn.aporteid = an.aporteid
+      INNER JOIN empleado ep
+        ON ep.empleadoid = epn.empleadoid
+      LEFT JOIN plaza pl
+        ON pl.plazaid = ep.plazaid
+      LEFT JOIN puesto pu
+        ON pu.puestoid = pl.puestoid
+      WHERE an.necesidadid = n.necesidadid
+        AND (
+          $1::BOOLEAN
+          OR an.departamentoid = $2::UUID
+        )
+    ) empleados ON TRUE
+
+    LEFT JOIN LATERAL (
+      SELECT
+        an.aporteid,
+        an.estado,
+
+        jsonb_build_object(
+          'aporteid', an.aporteid,
+          'estado', an.estado,
+          'totalempleados', COALESCE(ae.totalempleados, 0),
+          'empleados', COALESCE(ae.data, '[]'::jsonb)
+        ) AS data
+
+      FROM aporte_necesidad an
+
+      LEFT JOIN LATERAL (
+        SELECT
+          COUNT(DISTINCT ep.empleadoid) AS totalempleados,
+
+          jsonb_agg(
+            DISTINCT jsonb_build_object(
+              'empleadoid', ep.empleadoid,
+              'nombres', ep.nombres,
+              'apellidos', ep.apellidos,
+              'rpe', ep.rpe,
+              'rtt', ep.rtt,
+              'puesto', pu.nombrepuesto
+            )
+          ) AS data
+
+        FROM empleados_propuestos_necesidad epn
+
+        INNER JOIN empleado ep
+          ON ep.empleadoid = epn.empleadoid
+
+        LEFT JOIN plaza pl
+          ON pl.plazaid = ep.plazaid
+
+        LEFT JOIN puesto pu
+          ON pu.puestoid = pl.puestoid
+
+        WHERE epn.aporteid = an.aporteid
+      ) ae ON TRUE
+
+      WHERE an.necesidadid = n.necesidadid
+        AND an.departamentoid = $2::UUID
+        AND NOT $1::BOOLEAN
+    ) ma ON TRUE
+
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(
+          DISTINCT an.departamentoid
+        ) AS totaldepartamentos,
+
+        COUNT(
+          DISTINCT epn.empleadoid
+        ) AS totalempleados
+
+      FROM aporte_necesidad an
+
+      LEFT JOIN empleados_propuestos_necesidad epn
+        ON epn.aporteid = an.aporteid
+
+      WHERE an.necesidadid = n.necesidadid
+        AND an.estado = 'ENVIADO'
+    ) resumen ON TRUE
+
+    WHERE n.necesidadid = $3
+      AND ${NECESIDAD_VISIBLE_CONDITION}`,
+    [isAdmin, departamentoId, necesidadId],
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "La necesidad no existe o no tienes acceso a ella",
+      404,
+    );
+  }
+
+  return result.rows[0];
+};
+
+export const getNecesidades = async (user) => {
+  const db = Database.getInstance();
+
+  const { isAdmin, departamentoId } =
+    await obtenerContextoNecesidades(user);
 
   const result = await db.query(
     `SELECT
@@ -416,189 +738,127 @@ export const getNecesidadById = async (necesidadId) => {
       n.motivorechazo,
 
       COALESCE(
-        (
-          SELECT jsonb_agg(DISTINCT jsonb_build_object(
-            'cursoid', c.cursoid,
-            'nombrecurso', c.nombre,
-            'codigocurso', c.codigocurso
-          ))
-          FROM aporte_necesidad an
-          INNER JOIN cursos_propuestos_necesidad cpn
-            ON cpn.aporteid = an.aporteid
-          INNER JOIN curso c
-            ON c.cursoid = cpn.cursoid
-          WHERE an.necesidadid = n.necesidadid
-        ),
-        '[]'::jsonb
-      ) AS cursos,
+        n.departamentoid = $2::UUID,
+        FALSE
+      ) AS espropia,
+
+      (
+        NOT $1::BOOLEAN
+        AND n.departamentoid <> $2::UUID
+        AND n.estado = 'PENDIENTE'
+        AND n.visibilidad = 'PUBLICA'
+        AND n.aceptaaportes IS TRUE
+        AND ma.aporteid IS NULL
+      ) AS puedeaportar,
+
+      (
+        NOT $1::BOOLEAN
+        AND n.departamentoid <> $2::UUID
+        AND n.estado = 'PENDIENTE'
+        AND n.visibilidad = 'PUBLICA'
+        AND n.aceptaaportes IS TRUE
+        AND ma.aporteid IS NOT NULL
+        AND ma.estado = 'ENVIADO'
+      ) AS puedeeditaraporte,
+
+      ma.aporteid AS miaporteid,
 
       COALESCE(
         (
-          SELECT jsonb_agg(DISTINCT jsonb_build_object(
-            'empleadoid', ep.empleadoid,
-            'rpe', ep.rpe,
-            'rtt', ep.rtt,
-            'nombres', ep.nombres,
-            'apellidos', ep.apellidos,
-            'puesto', pu.nombrepuesto
-          ))
-          FROM aporte_necesidad an
-          INNER JOIN empleados_propuestos_necesidad epn
-            ON epn.aporteid = an.aporteid
-          INNER JOIN empleado ep
-            ON ep.empleadoid = epn.empleadoid
-          LEFT JOIN plaza pl
-            ON pl.plazaid = ep.plazaid
-          LEFT JOIN puesto pu
-            ON pu.puestoid = pl.puestoid
-          WHERE an.necesidadid = n.necesidadid
-        ),
-        '[]'::jsonb
-      ) AS empleados
-
-    FROM necesidad n
-    INNER JOIN empleado e
-      ON e.empleadoid = n.propuestapor
-    INNER JOIN departamento d
-      ON d.departamentoid = n.departamentoid
-    WHERE n.necesidadid = $1`,
-    [necesidadId],
-  );
-
-  if (result.rowCount === 0)
-    throw new AppError("necesidad_service", "Necesidad no encontrada", 404);
-
-  return result.rows[0];
-};
-
-export const getNecesidades = async (user) => {
-  const db = Database.getInstance();
-
-  const { rol, empleadoid } = user;
-
-  if (!["administrador", "jefe-departamento"].includes(rol)) {
-    throw new AppError(
-      "necesidad_service",
-      "No tienes permisos para consultar las necesidades",
-      403,
-    );
-  }
-
-  const params = [];
-
-  let query = `
-    SELECT
-      n.necesidadid,
-
-      jsonb_build_object(
-        'empleadoid', e.empleadoid,
-        'nombres', e.nombres,
-        'apellidos', e.apellidos
-      ) AS propuestapor,
-
-      jsonb_build_object(
-        'departamentoid', d.departamentoid,
-        'nombre', d.nombre
-      ) AS departamentoid,
-
-      n.tema,
-      n.fechapropuesta,
-      n.fechaenvio,
-      n.fecharesolucion,
-      n.resueltapor,
-      n.estado,
-      n.visibilidad,
-      n.aceptaaportes,
-      n.cursoasignadoid,
-      n.motivorechazo,
-
-      COALESCE(
-        (
-          SELECT jsonb_agg(DISTINCT jsonb_build_object(
-            'cursoid', c.cursoid,
-            'nombrecurso', c.nombre,
-            'codigocurso', c.codigocurso
-          ))
-          FROM aporte_necesidad an
-          INNER JOIN cursos_propuestos_necesidad cpn
-            ON cpn.aporteid = an.aporteid
-          INNER JOIN curso c
-            ON c.cursoid = cpn.cursoid
-          WHERE an.necesidadid = n.necesidadid
-        ),
-        '[]'::jsonb
-      ) AS cursos,
-
-      COALESCE(
-        (
-          SELECT jsonb_agg(DISTINCT jsonb_build_object(
-            'empleadoid', ep.empleadoid,
-            'rpe', ep.rpe,
-            'rtt', ep.rtt,
-            'nombres', ep.nombres,
-            'apellidos', ep.apellidos,
-            'puesto', pu.nombrepuesto
-          ))
-          FROM aporte_necesidad an
-          INNER JOIN empleados_propuestos_necesidad epn
-            ON epn.aporteid = an.aporteid
-          INNER JOIN empleado ep
-            ON ep.empleadoid = epn.empleadoid
-          LEFT JOIN plaza pl
-            ON pl.plazaid = ep.plazaid
-          LEFT JOIN puesto pu
-            ON pu.puestoid = pl.puestoid
-          WHERE an.necesidadid = n.necesidadid
-        ),
-        '[]'::jsonb
-      ) AS empleados
-
-    FROM necesidad n
-
-    INNER JOIN empleado e
-      ON e.empleadoid = n.propuestapor
-
-    INNER JOIN departamento d
-      ON d.departamentoid = n.departamentoid
-  `;
-
-  if (rol === "jefe-departamento") {
-    params.push(empleadoid);
-
-    query += `
-      WHERE EXISTS (
-        SELECT 1
-        FROM empleado ej
-        INNER JOIN plaza pj
-          ON pj.plazaid = ej.plazaid
-        INNER JOIN puesto puj
-          ON puj.puestoid = pj.puestoid
-        INNER JOIN departamento dj
-          ON dj.departamentoid = pj.departamentoid
-        WHERE ej.empleadoid = $1
-          AND puj.nombrepuesto = 'JEFE DE DEPARTAMENTO'
-          AND ej.activo IS TRUE
-          AND pj.activo IS TRUE
-          AND puj.activo IS TRUE
-          AND dj.activo IS TRUE
-          AND (
-            pj.departamentoid = n.departamentoid
-            OR (
-              n.visibilidad = 'PUBLICA'
-              AND n.aceptaaportes IS TRUE
-              AND n.estado = 'PENDIENTE'
+          SELECT jsonb_agg(
+            DISTINCT jsonb_build_object(
+              'cursoid', c.cursoid,
+              'nombrecurso', c.nombre,
+              'codigocurso', c.codigocurso
             )
           )
-      )
-      AND d.activo IS TRUE
-    `;
-  }
+          FROM aporte_necesidad an
+          INNER JOIN cursos_propuestos_necesidad cpn
+            ON cpn.aporteid = an.aporteid
+          INNER JOIN curso c
+            ON c.cursoid = cpn.cursoid
+          WHERE an.necesidadid = n.necesidadid
+            AND (
+              $1::BOOLEAN
+              OR an.estado = 'ENVIADO'
+              OR an.departamentoid = $2::UUID
+            )
+        ),
+        '[]'::jsonb
+      ) AS cursos,
 
-  query += `
-    ORDER BY n.fechapropuesta DESC
-  `;
+      COALESCE(
+        (
+          SELECT jsonb_agg(
+            DISTINCT jsonb_build_object(
+              'empleadoid', ep.empleadoid,
+              'rpe', ep.rpe,
+              'rtt', ep.rtt,
+              'nombres', ep.nombres,
+              'apellidos', ep.apellidos,
+              'puesto', pu.nombrepuesto
+            )
+          )
+          FROM aporte_necesidad an
+          INNER JOIN empleados_propuestos_necesidad epn
+            ON epn.aporteid = an.aporteid
+          INNER JOIN empleado ep
+            ON ep.empleadoid = epn.empleadoid
+          LEFT JOIN plaza pl
+            ON pl.plazaid = ep.plazaid
+          LEFT JOIN puesto pu
+            ON pu.puestoid = pl.puestoid
+          WHERE an.necesidadid = n.necesidadid
+            AND (
+              $1::BOOLEAN
+              OR an.departamentoid = $2::UUID
+            )
+        ),
+        '[]'::jsonb
+      ) AS empleados,
 
-  const result = await db.query(query, params);
+      jsonb_build_object(
+        'totaldepartamentos', resumen.totaldepartamentos,
+        'totalempleados', resumen.totalempleados
+      ) AS resumen
+
+    FROM necesidad n
+
+    INNER JOIN empleado e
+      ON e.empleadoid = n.propuestapor
+
+    INNER JOIN departamento d
+      ON d.departamentoid = n.departamentoid
+
+    LEFT JOIN aporte_necesidad ma
+      ON ma.necesidadid = n.necesidadid
+      AND ma.departamentoid = $2::UUID
+      AND NOT $1::BOOLEAN
+
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(
+          DISTINCT an.departamentoid
+        ) AS totaldepartamentos,
+
+        COUNT(
+          DISTINCT epn.empleadoid
+        ) AS totalempleados
+
+      FROM aporte_necesidad an
+
+      LEFT JOIN empleados_propuestos_necesidad epn
+        ON epn.aporteid = an.aporteid
+
+      WHERE an.necesidadid = n.necesidadid
+        AND an.estado = 'ENVIADO'
+    ) resumen ON TRUE
+
+    WHERE ${NECESIDAD_VISIBLE_CONDITION}
+
+    ORDER BY n.fechapropuesta DESC`,
+    [isAdmin, departamentoId],
+  );
 
   return result.rows;
 };
@@ -681,4 +941,421 @@ export const transicionarNecesidad = async (necesidadId, data, user) => {
 
     return result.rows[0];
   });
+};
+
+export const createAporteNecesidad = async (necesidadId, aporteData, user) => {
+  const db = Database.getInstance();
+
+  const { rol, empleadoid } = user;
+  const { empleados } = aporteData;
+
+  if (rol !== "jefe-departamento") {
+    throw new AppError(
+      "necesidad_service",
+      "No tienes permisos para aportar a esta necesidad",
+      403,
+    );
+  }
+
+  const empleadosIds = [
+    ...new Set(empleados.map((empleado) => empleado.empleadoId.toLowerCase())),
+  ];
+
+  if (empleadosIds.length === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "Debes proponer al menos un empleado",
+      422,
+    );
+  }
+
+  const aporte = await db.transaction(async (client) => {
+    const necesidadResult = await db.query(
+      `SELECT
+         necesidadId,
+         departamentoId,
+         tema,
+         estado,
+         visibilidad,
+         aceptaAportes
+       FROM necesidad
+       WHERE necesidadId = $1
+       FOR UPDATE`,
+      [necesidadId],
+      client,
+    );
+
+    if (necesidadResult.rowCount === 0) {
+      throw new AppError("necesidad_service", "La necesidad no existe", 404);
+    }
+
+    const necesidad = necesidadResult.rows[0];
+
+    const departamento = await obtenerDepartamentoJefe(empleadoid, client);
+
+    const { departamentoid: departamentoId } = departamento;
+
+    validarNecesidadParaAportar(necesidad, departamentoId);
+
+    const aporteExistente = await db.query(
+      `SELECT aporteId
+       FROM aporte_necesidad
+       WHERE necesidadId = $1
+         AND departamentoId = $2`,
+      [necesidadId, departamentoId],
+      client,
+    );
+
+    if (aporteExistente.rowCount > 0) {
+      throw new AppError(
+        "necesidad_service",
+        "Tu departamento ya cuenta con una aportación para esta necesidad",
+        409,
+      );
+    }
+
+    const empleadosValidados = await validarEmpleadosDepartamento(
+      empleadosIds,
+      departamentoId,
+      client,
+    );
+
+    const aporteResult = await db.query(
+      `INSERT INTO aporte_necesidad (
+         necesidadId,
+         responsableId,
+         departamentoId,
+         estado
+       )
+       VALUES ($1, $2, $3, 'ENVIADO')
+       RETURNING *`,
+      [necesidadId, empleadoid, departamentoId],
+      client,
+    );
+
+    const nuevoAporte = aporteResult.rows[0];
+
+    await db.query(
+      `INSERT INTO empleados_propuestos_necesidad (
+         aporteId,
+         empleadoId
+       )
+       SELECT $1::UUID, UNNEST($2::UUID[])`,
+      [nuevoAporte.aporteid, empleadosIds],
+      client,
+    );
+
+    return {
+      ...nuevoAporte,
+
+      necesidad: {
+        necesidadid: necesidad.necesidadid,
+        tema: necesidad.tema,
+        estado: necesidad.estado,
+      },
+
+      departamento,
+
+      empleados: empleadosValidados,
+
+      resumen: {
+        totalempleados: empleadosValidados.length,
+      },
+    };
+  });
+
+  return aporte;
+};
+
+export const updateAporteNecesidad = async (
+  necesidadId,
+  aporteId,
+  aporteData,
+  user,
+) => {
+  const db = Database.getInstance();
+
+  const { rol, empleadoid } = user;
+
+  if (rol !== "jefe-departamento") {
+    throw new AppError(
+      "necesidad_service",
+      "No tienes permisos para modificar esta aportación",
+      403,
+    );
+  }
+
+  const empleadosIds = [
+    ...new Set(
+      aporteData.empleados.map((empleado) =>
+        empleado.empleadoId.toLowerCase(),
+      ),
+    ),
+  ];
+
+  if (empleadosIds.length === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "Debes proponer al menos un empleado",
+      422,
+    );
+  }
+
+  return db.transaction(async (client) => {
+    const necesidadResult = await db.query(
+      `SELECT
+         necesidadId,
+         departamentoId,
+         tema,
+         estado,
+         visibilidad,
+         aceptaAportes
+       FROM necesidad
+       WHERE necesidadId = $1
+       FOR UPDATE`,
+      [necesidadId],
+      client,
+    );
+
+    if (necesidadResult.rowCount === 0) {
+      throw new AppError(
+        "necesidad_service",
+        "La necesidad no existe",
+        404,
+      );
+    }
+
+    const necesidad = necesidadResult.rows[0];
+
+    const departamento = await obtenerDepartamentoJefe(
+      empleadoid,
+      client,
+    );
+
+    const { departamentoid: departamentoId } = departamento;
+
+    validarNecesidadParaAportar(
+      necesidad,
+      departamentoId,
+    );
+
+    const aporteResult = await db.query(
+      `SELECT *
+       FROM aporte_necesidad
+       WHERE aporteId = $1
+         AND necesidadId = $2
+         AND departamentoId = $3
+       FOR UPDATE`,
+      [aporteId, necesidadId, departamentoId],
+      client,
+    );
+
+    if (aporteResult.rowCount === 0) {
+      throw new AppError(
+        "necesidad_service",
+        "La aportación no existe o no pertenece a tu departamento",
+        404,
+      );
+    }
+
+    const aporte = aporteResult.rows[0];
+
+    if (aporte.estado !== "ENVIADO") {
+      throw new AppError(
+        "necesidad_service",
+        "La aportación no se encuentra en un estado editable",
+        409,
+      );
+    }
+
+    const empleadosValidados =
+      await validarEmpleadosDepartamento(
+        empleadosIds,
+        departamentoId,
+        client,
+      );
+
+    await db.query(
+      `DELETE FROM empleados_propuestos_necesidad
+       WHERE aporteId = $1
+         AND NOT (
+           empleadoId = ANY($2::UUID[])
+         )`,
+      [aporteId, empleadosIds],
+      client,
+    );
+
+    await db.query(
+      `INSERT INTO empleados_propuestos_necesidad (
+         aporteId,
+         empleadoId
+       )
+       SELECT
+         $1::UUID,
+         empleadoId
+       FROM UNNEST($2::UUID[]) AS empleados(empleadoId)
+       ON CONFLICT (aporteId, empleadoId)
+       DO NOTHING`,
+      [aporteId, empleadosIds],
+      client,
+    );
+
+    return {
+      ...aporte,
+
+      necesidad: {
+        necesidadid: necesidad.necesidadid,
+        tema: necesidad.tema,
+        estado: necesidad.estado,
+      },
+
+      departamento,
+
+      empleados: empleadosValidados,
+
+      resumen: {
+        totalempleados: empleadosValidados.length,
+      },
+    };
+  });
+};
+
+export const getAportesNecesidad = async (necesidadId, user) => {
+  const db = Database.getInstance();
+
+  if (user.rol !== "administrador") {
+    throw new AppError(
+      "necesidad_service",
+      "No tienes permisos para consultar las aportaciones",
+      403,
+    );
+  }
+
+  const necesidadResult = await db.query(
+    `SELECT necesidadId
+     FROM necesidad
+     WHERE necesidadId = $1`,
+    [necesidadId],
+  );
+
+  if (necesidadResult.rowCount === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "La necesidad no existe",
+      404,
+    );
+  }
+
+  const result = await db.query(
+    `SELECT
+      an.aporteid,
+      an.necesidadid,
+      an.estado,
+
+      jsonb_build_object(
+        'departamentoid', d.departamentoid,
+        'nombre', d.nombre
+      ) AS departamento,
+
+      jsonb_build_object(
+        'empleadoid', r.empleadoid,
+        'nombres', r.nombres,
+        'apellidos', r.apellidos,
+        'rpe', r.rpe,
+        'rtt', r.rtt
+      ) AS responsable,
+
+      (
+        an.departamentoid = n.departamentoid
+      ) AS esaporteoriginal,
+
+      COALESCE(
+        empleados.total,
+        0
+      )::INTEGER AS totalempleados,
+
+      COALESCE(
+        empleados.data,
+        '[]'::jsonb
+      ) AS empleados,
+
+      COALESCE(
+        cursos.total,
+        0
+      )::INTEGER AS totalcursos,
+
+      COALESCE(
+        cursos.data,
+        '[]'::jsonb
+      ) AS cursos
+
+    FROM aporte_necesidad an
+
+    INNER JOIN necesidad n
+      ON n.necesidadid = an.necesidadid
+
+    INNER JOIN departamento d
+      ON d.departamentoid = an.departamentoid
+
+    INNER JOIN empleado r
+      ON r.empleadoid = an.responsableid
+
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(DISTINCT e.empleadoid) AS total,
+
+        jsonb_agg(
+          DISTINCT jsonb_build_object(
+            'empleadoid', e.empleadoid,
+            'nombres', e.nombres,
+            'apellidos', e.apellidos,
+            'rpe', e.rpe,
+            'rtt', e.rtt,
+            'puesto', pu.nombrepuesto
+          )
+        ) AS data
+
+      FROM empleados_propuestos_necesidad epn
+
+      INNER JOIN empleado e
+        ON e.empleadoid = epn.empleadoid
+
+      LEFT JOIN plaza p
+        ON p.plazaid = e.plazaid
+
+      LEFT JOIN puesto pu
+        ON pu.puestoid = p.puestoid
+
+      WHERE epn.aporteid = an.aporteid
+    ) empleados ON TRUE
+
+    LEFT JOIN LATERAL (
+      SELECT
+        COUNT(DISTINCT c.cursoid) AS total,
+
+        jsonb_agg(
+          DISTINCT jsonb_build_object(
+            'cursoid', c.cursoid,
+            'codigocurso', c.codigocurso,
+            'nombrecurso', c.nombre
+          )
+        ) AS data
+
+      FROM cursos_propuestos_necesidad cpn
+
+      INNER JOIN curso c
+        ON c.cursoid = cpn.cursoid
+
+      WHERE cpn.aporteid = an.aporteid
+    ) cursos ON TRUE
+
+    WHERE an.necesidadid = $1
+
+    ORDER BY
+      esaporteoriginal DESC,
+      d.nombre ASC`,
+    [necesidadId],
+  );
+
+  return result.rows;
 };
