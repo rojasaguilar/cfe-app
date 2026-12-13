@@ -24,6 +24,7 @@ import { MisAportacionesPage } from "./modules/planCapacitacion/pages/MisAportac
 import { EditAportePage } from "./modules/planCapacitacion/pages/EditarAportePage";
 import { CrearNecesidadPage } from "./modules/necesidades/pages/CrearNecesidadPage";
 import { NecesidadDetallePage } from "./modules/necesidades/pages/NecesidadDetallePage";
+import { AportarNecesidadPage } from "./modules/necesidades/pages/AportarNecesidadPage";
 
 function App() {
   return (
@@ -77,6 +78,10 @@ function App() {
                   <Route
                     path=":necesidadId"
                     element={<NecesidadDetallePage />}
+                  />
+                  <Route
+                    path=":necesidadId/aportar"
+                    element={<AportarNecesidadPage />}
                   />
                 </Route>
 

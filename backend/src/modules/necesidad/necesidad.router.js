@@ -39,32 +39,23 @@ router
 
 router
   .route("/:necesidadId/aportes")
+  .get(restrictTo("administrador"), necesidadController.getAportesNecesidad)
   .post(
     restrictTo("jefe-departamento"),
     validate(createAporteNecesidadSchema),
     necesidadController.createAporteNecesidad,
-  );
-
-  router
-  .route("/:necesidadId/aportes/:aporteId")
+  )
   .put(
     restrictTo("jefe-departamento"),
     validate(createAporteNecesidadSchema),
     necesidadController.updateAporteNecesidad,
   );
 
-  router.get(
-  "/:necesidadId/aportes",
-  restrictTo("administrador"),
-  necesidadController.getAportesNecesidad,
-);
-
-// router
-// .route("/:necesidadId/rechazar")
-// .patch(
-//   restrictTo("administrador"),
-//   validate(aprobarNecesidadSchema),
-//   necesidadController.aprobarNecesidad,
-// );
-
+router
+  .route("/:necesidadId/aportes/:aporteId")
+  .put(
+    restrictTo("jefe-departamento"),
+    validate(createAporteNecesidadSchema),
+    necesidadController.updateAporteNecesidad,
+  );
 export default router;

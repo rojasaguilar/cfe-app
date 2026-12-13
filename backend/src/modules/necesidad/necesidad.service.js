@@ -991,7 +991,7 @@ export const createAporteNecesidad = async (necesidadId, aporteData, user) => {
 
     const necesidad = necesidadResult.rows[0];
 
-    const departamento = await obtenerDepartamentoJefe(empleadoid, client);
+    const departamento = await obtenerDepartamentoDeJefe(empleadoid, client);
 
     const { departamentoid: departamentoId } = departamento;
 
@@ -1127,7 +1127,7 @@ export const updateAporteNecesidad = async (
 
     const necesidad = necesidadResult.rows[0];
 
-    const departamento = await obtenerDepartamentoJefe(
+    const departamento = await obtenerDepartamentoDeJefe(
       empleadoid,
       client,
     );

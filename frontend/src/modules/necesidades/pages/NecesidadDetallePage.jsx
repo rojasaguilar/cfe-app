@@ -14,6 +14,7 @@ import { NecesidadCursos } from "../components/detalle/NecesidadCursos.jsx";
 import { NecesidadEmpleados } from "../components/detalle/NecesidadEmpleados.jsx";
 import { NecesidadAcciones } from "../components/detalle/NecesidadAcciones.jsx";
 import { NecesidadDetalleSkeleton } from "../components/detalle/NecesidadDetalleSkeleton.jsx";
+import { NecesidadAccionesJefe } from "../components/aportes/NecesidadAccionesJefe.jsx";
 
 const PageContainer = ({ children }) => (
   <main className="min-h-full bg-slate-50/70">
@@ -67,6 +68,7 @@ export const NecesidadDetallePage = () => {
     useNecesidadDetalle(necesidadId);
 
   const isAdmin = user?.user?.rol === "administrador";
+  const isJefe = user?.user?.rol === "jefe-departamento";
 
   if (loading || authLoading) {
     return (
@@ -95,6 +97,8 @@ export const NecesidadDetallePage = () => {
           onSuccess={refetch}
         />
       )}
+      
+      {isJefe && <NecesidadAccionesJefe necesidad={necesidad} />}
 
       <NecesidadResumen necesidad={necesidad} />
 
