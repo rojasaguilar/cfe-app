@@ -18,47 +18,48 @@ export const NecesidadEvento = Object.freeze({
 });
 
 const transiciones = {
-  BORRADOR: {
-    ENVIAR: {
-      destino: "PENDIENTE",
+  [NecesidadEstado.BORRADOR]: {
+    [NecesidadEvento.ENVIAR]: {
+      destino: NecesidadEstado.PENDIENTE,
     },
 
-    CANCELAR: {
-      destino: "CANCELADA",
+    [NecesidadEvento.CANCELAR]: {
+      destino: NecesidadEstado.CANCELADA,
     },
   },
 
-  PENDIENTE: {
-    APROBAR: {
-      destino: "APROBADA",
+  [NecesidadEstado.PENDIENTE]: {
+    [NecesidadEvento.APROBAR]: {
+      destino: NecesidadEstado.APROBADA,
 
       guard: ({ data }) => Boolean(data.cursoId),
 
       error: "Debes seleccionar un curso definitivo",
     },
 
-    RECHAZAR: {
-      destino: "RECHAZADA",
+    [NecesidadEvento.RECHAZAR]: {
+      destino: NecesidadEstado.RECHAZADA,
 
-      guard: ({ data }) => (data.motivoRechazo?.trim().length ?? 0) >= 5,
+      guard: ({ data }) =>
+        (data.motivoRechazo?.trim().length ?? 0) >= 5,
 
       error: "Debes proporcionar un motivo de rechazo",
     },
 
-    CANCELAR: {
-      destino: "CANCELADA",
+    [NecesidadEvento.CANCELAR]: {
+      destino: NecesidadEstado.CANCELADA,
     },
 
-    ABRIR_APORTES: {
-      destino: "PENDIENTE",
+    [NecesidadEvento.ABRIR_APORTES]: {
+      destino: NecesidadEstado.PENDIENTE,
 
       guard: ({ necesidad }) => !necesidad.aceptaaportes,
 
       error: "La necesidad ya acepta aportaciones",
     },
 
-    CERRAR_APORTES: {
-      destino: "PENDIENTE",
+    [NecesidadEvento.CERRAR_APORTES]: {
+      destino: NecesidadEstado.PENDIENTE,
 
       guard: ({ necesidad }) => necesidad.aceptaaportes,
 
@@ -66,9 +67,11 @@ const transiciones = {
     },
   },
 
-  APROBADA: {},
-  RECHAZADA: {},
-  CANCELADA: {},
+  [NecesidadEstado.APROBADA]: {},
+
+  [NecesidadEstado.RECHAZADA]: {},
+
+  [NecesidadEstado.CANCELADA]: {},
 };
 
 export const transicionar = (necesidad, evento, data = {}) => {
@@ -102,7 +105,7 @@ export const obtenerSiguienteEstado = (estado, evento) => {
     );
   }
 
-  return transiciones[estado][evento];
+  return transiciones[estado][evento].destino;
 };
 
 export const obtenerEventosDisponibles = (estado) => {

@@ -23,6 +23,7 @@ import { AporteDetallePage } from "./modules/planCapacitacion/components/AporteD
 import { MisAportacionesPage } from "./modules/planCapacitacion/pages/MisAportacionesPage";
 import { EditAportePage } from "./modules/planCapacitacion/pages/EditarAportePage";
 import { CrearNecesidadPage } from "./modules/necesidades/pages/CrearNecesidadPage";
+import { NecesidadDetallePage } from "./modules/necesidades/pages/NecesidadDetallePage";
 
 function App() {
   return (
@@ -73,6 +74,10 @@ function App() {
                 <Route path="/necesidades">
                   <Route index element={<NecesidadesPage />} />
                   <Route path="solicitar" element={<CrearNecesidadPage />} />
+                  <Route
+                    path=":necesidadId"
+                    element={<NecesidadDetallePage />}
+                  />
                 </Route>
 
                 {/* PLANES CAPACITACION */}

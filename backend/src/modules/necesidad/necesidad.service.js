@@ -4,9 +4,237 @@ import { AppError } from "../../utils/error.js";
 import {
   NecesidadEstado,
   NecesidadEvento,
-  obtenerSiguienteEstado,
   transicionar,
 } from "./domain/necesidad.state-machine.js";
+
+const PERMISOS_EVENTOS = Object.freeze({
+  [NecesidadEvento.APROBAR]: ["administrador"],
+
+  [NecesidadEvento.RECHAZAR]: ["administrador"],
+
+  [NecesidadEvento.ABRIR_APORTES]: ["administrador"],
+
+  [NecesidadEvento.CERRAR_APORTES]: ["administrador"],
+
+  [NecesidadEvento.ENVIAR]: ["jefe-departamento"],
+
+  [NecesidadEvento.CANCELAR]: ["administrador", "jefe-departamento"],
+});
+
+const validarPermisosEvento = async (necesidad, evento, user, client) => {
+  const db = Database.getInstance();
+  const { rol, empleadoid } = user;
+
+  const rolesPermitidos = PERMISOS_EVENTOS[evento] ?? [];
+
+  if (!rolesPermitidos.includes(rol)) {
+    throw new AppError(
+      "necesidad_service",
+      "No tienes permisos para ejecutar esta operación",
+      403,
+    );
+  }
+
+  if (rol === "administrador") return;
+
+  const result = await db.query(
+    `SELECT d.departamentoId
+     FROM empleado e
+     INNER JOIN plaza p
+       ON p.plazaId = e.plazaId
+     INNER JOIN puesto pu
+       ON pu.puestoId = p.puestoId
+     INNER JOIN departamento d
+       ON d.departamentoId = p.departamentoId
+     WHERE e.empleadoId = $1
+       AND d.departamentoId = $2
+       AND pu.nombrePuesto = 'JEFE DE DEPARTAMENTO'
+       AND e.activo IS TRUE
+       AND p.activo IS TRUE
+       AND pu.activo IS TRUE
+       AND d.activo IS TRUE
+     FOR SHARE OF e, p, pu, d`,
+    [empleadoid, necesidad.departamentoid],
+    client,
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "La necesidad no pertenece a tu departamento",
+      403,
+    );
+  }
+};
+
+const accionesNecesidad = {
+  [NecesidadEvento.APROBAR]: async ({
+    necesidadId,
+    siguienteEstado,
+    data,
+    empleadoId,
+    client,
+  }) => {
+    const db = Database.getInstance();
+
+    await validarCursoDefinitivo(data.cursoId, client);
+
+    return db.query(
+      `UPDATE necesidad
+       SET estado = $2,
+           cursoAsignadoId = $3,
+           resueltaPor = $4,
+           fechaResolucion = NOW(),
+           motivoRechazo = NULL,
+           aceptaAportes = FALSE
+       WHERE necesidadId = $1
+       RETURNING *`,
+      [necesidadId, siguienteEstado, data.cursoId, empleadoId],
+      client,
+    );
+  },
+
+  [NecesidadEvento.RECHAZAR]: async ({
+    necesidadId,
+    siguienteEstado,
+    data,
+    empleadoId,
+    client,
+  }) => {
+    const db = Database.getInstance();
+
+    return db.query(
+      `UPDATE necesidad
+       SET estado = $2,
+           motivoRechazo = $3,
+           resueltaPor = $4,
+           fechaResolucion = NOW(),
+           cursoAsignadoId = NULL,
+           aceptaAportes = FALSE
+       WHERE necesidadId = $1
+       RETURNING *`,
+      [necesidadId, siguienteEstado, data.motivoRechazo.trim(), empleadoId],
+      client,
+    );
+  },
+
+  [NecesidadEvento.ABRIR_APORTES]: async ({
+    necesidadId,
+    siguienteEstado,
+    client,
+  }) => {
+    const db = Database.getInstance();
+
+    return db.query(
+      `UPDATE necesidad
+       SET estado = $2,
+           visibilidad = 'PUBLICA',
+           aceptaAportes = TRUE
+       WHERE necesidadId = $1
+       RETURNING *`,
+      [necesidadId, siguienteEstado],
+      client,
+    );
+  },
+
+  [NecesidadEvento.CERRAR_APORTES]: async ({
+    necesidadId,
+    siguienteEstado,
+    client,
+  }) => {
+    const db = Database.getInstance();
+
+    return db.query(
+      `UPDATE necesidad
+       SET estado = $2,
+           aceptaAportes = FALSE
+       WHERE necesidadId = $1
+       RETURNING *`,
+      [necesidadId, siguienteEstado],
+      client,
+    );
+  },
+
+  [NecesidadEvento.ENVIAR]: async ({
+    necesidad,
+    necesidadId,
+    siguienteEstado,
+    client,
+  }) => {
+    const db = Database.getInstance();
+
+    const aporteResult = await db.query(
+      `UPDATE aporte_necesidad
+       SET estado = 'ENVIADO'
+       WHERE necesidadId = $1
+         AND departamentoId = $2
+         AND estado = 'BORRADOR'
+       RETURNING aporteId`,
+      [necesidadId, necesidad.departamentoid],
+      client,
+    );
+
+    if (aporteResult.rowCount !== 1) {
+      throw new AppError(
+        "necesidad_service",
+        "No se encontró una aportación inicial válida",
+        409,
+      );
+    }
+
+    return db.query(
+      `UPDATE necesidad
+       SET estado = $2,
+           fechaEnvio = NOW()
+       WHERE necesidadId = $1
+       RETURNING *`,
+      [necesidadId, siguienteEstado],
+      client,
+    );
+  },
+
+  [NecesidadEvento.CANCELAR]: async ({
+    necesidadId,
+    siguienteEstado,
+    empleadoId,
+    client,
+  }) => {
+    const db = Database.getInstance();
+
+    return db.query(
+      `UPDATE necesidad
+       SET estado = $2,
+           aceptaAportes = FALSE,
+           fechaResolucion = NOW(),
+           resueltaPor = $3
+       WHERE necesidadId = $1
+       RETURNING *`,
+      [necesidadId, siguienteEstado, empleadoId],
+      client,
+    );
+  },
+};
+
+const validarCursoDefinitivo = async (cursoId, client) => {
+  const db = Database.getInstance();
+
+  const result = await db.query(
+    `SELECT cursoId
+     FROM curso
+     WHERE cursoId = $1
+     FOR SHARE`,
+    [cursoId],
+    client,
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError(
+      "necesidad_service",
+      "El curso seleccionado no existe",
+      404,
+    );
+  }
+};
 
 export const createNecesidad = async (necesidadData, empleadoId) => {
   const db = Database.getInstance();
@@ -50,7 +278,7 @@ export const createNecesidad = async (necesidadData, empleadoId) => {
 
     const { departamentoid: departamentoId } = departamentoResult.rows[0];
 
-    console.log(departamentoId)
+    console.log(departamentoId);
 
     if (empleadosIds.length > 0) {
       const empleadosResult = await db.query(
@@ -120,12 +348,7 @@ export const createNecesidad = async (necesidadData, empleadoId) => {
       )
       VALUES ($1, $2, $3, $4)
       RETURNING aporteId`,
-      [
-        nuevaNecesidad.necesidadid,
-        empleadoId,
-        departamentoId,
-        estadoAporte,
-      ],
+      [nuevaNecesidad.necesidadid, empleadoId, departamentoId, estadoAporte],
       client,
     );
 
@@ -350,14 +573,24 @@ export const getNecesidades = async (user) => {
           ON pj.plazaid = ej.plazaid
         INNER JOIN puesto puj
           ON puj.puestoid = pj.puestoid
+        INNER JOIN departamento dj
+          ON dj.departamentoid = pj.departamentoid
         WHERE ej.empleadoid = $1
-          AND pj.departamentoid = n.departamentoid
           AND puj.nombrepuesto = 'JEFE DE DEPARTAMENTO'
           AND ej.activo IS TRUE
           AND pj.activo IS TRUE
           AND puj.activo IS TRUE
-          AND d.activo IS TRUE
+          AND dj.activo IS TRUE
+          AND (
+            pj.departamentoid = n.departamentoid
+            OR (
+              n.visibilidad = 'PUBLICA'
+              AND n.aceptaaportes IS TRUE
+              AND n.estado = 'PENDIENTE'
+            )
+          )
       )
+      AND d.activo IS TRUE
     `;
   }
 
@@ -401,12 +634,11 @@ export const changeStateNecesidad = async (necesidadId, data, empleadoId) => {
   return result.rows[0];
 };
 
-export const aprobarNecesidad = async (
-  necesidadId,
-  empleadoId,
-  data,
-) => {
+export const transicionarNecesidad = async (necesidadId, data, user) => {
   const db = Database.getInstance();
+
+  const { evento } = data;
+  const { empleadoid } = user;
 
   return db.transaction(async (client) => {
     const necesidadResult = await db.query(
@@ -419,60 +651,33 @@ export const aprobarNecesidad = async (
     );
 
     if (necesidadResult.rowCount === 0) {
-      throw new AppError(
-        "necesidad_service",
-        "Necesidad no encontrada",
-        404,
-      );
+      throw new AppError("necesidad_service", "La necesidad no existe", 404);
     }
 
     const necesidad = necesidadResult.rows[0];
 
-    // Validar transición
-    const nuevoEstado = transicionar(
-      necesidad,
-      NecesidadEvento.APROBAR,
-      data,
-    );
+    await validarPermisosEvento(necesidad, evento, user, client);
 
-    // Verificar existencia del curso
-    const cursoResult = await db.query(
-      `SELECT cursoId
-       FROM curso
-       WHERE cursoId = $1
-       FOR SHARE`,
-      [data.cursoId],
-      client,
-    );
+    const siguienteEstado = transicionar(necesidad, evento, data);
 
-    if (cursoResult.rowCount === 0) {
+    const accion = accionesNecesidad[evento];
+
+    if (!accion) {
       throw new AppError(
         "necesidad_service",
-        "El curso seleccionado no existe",
-        404,
+        "El evento no tiene una operación implementada",
+        500,
       );
     }
 
-    // Persistir transición
-    const result = await db.query(
-      `UPDATE necesidad
-       SET
-         estado = $1,
-         cursoAsignadoId = $2,
-         resueltaPor = $3,
-         fechaResolucion = NOW(),
-         aceptaAportes = FALSE,
-         motivoRechazo = NULL
-       WHERE necesidadId = $4
-       RETURNING *`,
-      [
-        nuevoEstado,
-        data.cursoId,
-        empleadoId,
-        necesidadId,
-      ],
+    const result = await accion({
+      necesidad,
+      necesidadId,
+      siguienteEstado,
+      data,
+      empleadoId: empleadoid,
       client,
-    );
+    });
 
     return result.rows[0];
   });
