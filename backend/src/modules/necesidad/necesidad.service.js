@@ -274,7 +274,7 @@ const validarNecesidadParaAportar = (necesidad, departamentoId) => {
 };
 
 const obtenerContextoNecesidades = async (user) => {
-  console.log('el rol', user)
+  console.log("el rol", user);
   const { rol, empleadoid } = user;
 
   if (!["administrador", "jefe-departamento"].includes(rol)) {
@@ -467,8 +467,7 @@ export const createNecesidad = async (necesidadData, empleadoId) => {
 export const getNecesidadById = async (necesidadId, user) => {
   const db = Database.getInstance();
 
-  const { isAdmin, departamentoId } =
-    await obtenerContextoNecesidades(user);
+  const { isAdmin, departamentoId } = await obtenerContextoNecesidades(user);
 
   const result = await db.query(
     `SELECT
@@ -708,8 +707,7 @@ export const getNecesidadById = async (necesidadId, user) => {
 export const getNecesidades = async (user) => {
   const db = Database.getInstance();
 
-  const { isAdmin, departamentoId } =
-    await obtenerContextoNecesidades(user);
+  const { isAdmin, departamentoId } = await obtenerContextoNecesidades(user);
 
   const result = await db.query(
     `SELECT
@@ -1087,9 +1085,7 @@ export const updateAporteNecesidad = async (
 
   const empleadosIds = [
     ...new Set(
-      aporteData.empleados.map((empleado) =>
-        empleado.empleadoId.toLowerCase(),
-      ),
+      aporteData.empleados.map((empleado) => empleado.empleadoId.toLowerCase()),
     ),
   ];
 
@@ -1118,26 +1114,16 @@ export const updateAporteNecesidad = async (
     );
 
     if (necesidadResult.rowCount === 0) {
-      throw new AppError(
-        "necesidad_service",
-        "La necesidad no existe",
-        404,
-      );
+      throw new AppError("necesidad_service", "La necesidad no existe", 404);
     }
 
     const necesidad = necesidadResult.rows[0];
 
-    const departamento = await obtenerDepartamentoDeJefe(
-      empleadoid,
-      client,
-    );
+    const departamento = await obtenerDepartamentoDeJefe(empleadoid, client);
 
     const { departamentoid: departamentoId } = departamento;
 
-    validarNecesidadParaAportar(
-      necesidad,
-      departamentoId,
-    );
+    validarNecesidadParaAportar(necesidad, departamentoId);
 
     const aporteResult = await db.query(
       `SELECT *
@@ -1168,12 +1154,11 @@ export const updateAporteNecesidad = async (
       );
     }
 
-    const empleadosValidados =
-      await validarEmpleadosDepartamento(
-        empleadosIds,
-        departamentoId,
-        client,
-      );
+    const empleadosValidados = await validarEmpleadosDepartamento(
+      empleadosIds,
+      departamentoId,
+      client,
+    );
 
     await db.query(
       `DELETE FROM empleados_propuestos_necesidad
@@ -1239,11 +1224,7 @@ export const getAportesNecesidad = async (necesidadId, user) => {
   );
 
   if (necesidadResult.rowCount === 0) {
-    throw new AppError(
-      "necesidad_service",
-      "La necesidad no existe",
-      404,
-    );
+    throw new AppError("necesidad_service", "La necesidad no existe", 404);
   }
 
   const result = await db.query(

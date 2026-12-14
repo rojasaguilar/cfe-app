@@ -166,6 +166,8 @@ check (
 	)
 	or (
 		estadoCurso in ('INSCRITO', 'CURSANDO')
+        AND fechaTerminoCurso is null
+        and calificacion is null
 	)
 ),
 check (
@@ -173,6 +175,43 @@ check (
 		or fechaTerminoCurso >= fechaInicioCurso
 	  )
 );
+
+alter table kardex add constraint ck_calif check(calificacion between 0 and 100)
+CREATE INDEX idx_kardex_empleado_fecha
+ON kardex (empleadoId, fechaInicioCurso DESC);
+
+CREATE INDEX idx_kardex_curso
+ON kardex (cursoId);
+
+alter table kardex 
+add constraint uq_inicioCurso_curso_empleado UNIQUE (empleadoId, cursoId, fechaInicioCurso);
+
+ALTER TABLE kardex
+ADD COLUMN ofertaId UUID
+    REFERENCES oferta_planCapacitacion(ofertaId),
+ADD COLUMN necesidadId UUID
+    REFERENCES necesidad(necesidadId);
+
+ALTER TABLE kardex
+ADD CONSTRAINT chk_kardex_origen
+CHECK (
+    (
+        tipoProgramacion = 'D'
+        AND necesidadId IS NULL
+    )
+    OR (
+        tipoProgramacion = 'F'
+        AND ofertaId IS NULL
+    )
+);
+
+CREATE INDEX idx_kardex_oferta
+ON kardex (ofertaId)
+WHERE ofertaId IS NOT NULL;
+
+CREATE INDEX idx_kardex_necesidad
+ON kardex (necesidadId)
+WHERE necesidadId IS NOT NULL;
 
 create table planCapacitacion (
     planId UUID primary key default gen_random_uuid(),
