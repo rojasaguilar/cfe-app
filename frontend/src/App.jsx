@@ -25,6 +25,9 @@ import { EditAportePage } from "./modules/planCapacitacion/pages/EditarAportePag
 import { CrearNecesidadPage } from "./modules/necesidades/pages/CrearNecesidadPage";
 import { NecesidadDetallePage } from "./modules/necesidades/pages/NecesidadDetallePage";
 import { AportarNecesidadPage } from "./modules/necesidades/pages/AportarNecesidadPage";
+import { InscripcionPlanPage } from "./modules/inscripciones/pages/InscripcionPlanPage";
+import { ConfirmModal } from "./components/ConfirmModal";
+import { getPlanes } from "./modules/planCapacitacion/plan.service.js";
 
 function App() {
   return (
@@ -107,6 +110,18 @@ function App() {
                   <Route
                     path=":planId/crear-aporte"
                     element={<CreateAportePage />}
+                  />
+                </Route>
+
+                <Route path="inscripciones">
+                  <Route
+                    path="test"
+                    element={
+                      <InscripcionPlanPage
+                        ConfirmModal={ConfirmModal}
+                        obtenerPlanes={getPlanes}
+                      />
+                    }
                   />
                 </Route>
               </Route>

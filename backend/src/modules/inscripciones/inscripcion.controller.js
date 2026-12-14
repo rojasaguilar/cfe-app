@@ -1,8 +1,11 @@
 import * as inscripcionPlanService from "./services/inscripcionPlan.service.js";
 
 export const analizarInscripcionesPlan = async (req, res) => {
-  const resultado =
-    await inscripcionPlanService.analizarInscripcionesPlan(req.body);
+  const resultado = await inscripcionPlanService.analizarInscripcionesPlan(
+    req.body,
+  );
+
+  console.log(resultado);
 
   return res.status(200).json({
     success: true,
@@ -12,8 +15,9 @@ export const analizarInscripcionesPlan = async (req, res) => {
 };
 
 export const confirmarInscripcionesPlan = async (req, res) => {
-  const resultado =
-    await inscripcionPlanService.confirmarInscripcionesPlan(req.body);
+  const resultado = await inscripcionPlanService.confirmarInscripcionesPlan(
+    req.body,
+  );
 
   return res.status(201).json({
     success: true,
