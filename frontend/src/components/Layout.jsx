@@ -14,8 +14,6 @@ import {
 import { Outlet, Link } from "react-router-dom";
 import { Book } from "lucide-react";
 import { ListCheck } from "lucide-react";
-import { Header } from "./Header";
-import { ChartPieIcon } from "lucide-react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { LayoutDashboard } from "lucide-react";
 import { GraduationCap } from "lucide-react";

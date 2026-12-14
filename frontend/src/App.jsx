@@ -36,6 +36,7 @@ import { MetricasCapacitacionPage } from "./modules/metricas/pages/MetricasCapac
 import { MetricasCreditosPage } from "./modules/metricas/pages/MetricasCreditosPage.jsx";
 import { MetricasCreditosEmpleadosPage } from "./modules/metricas/pages/MetricasCreditosEmpleadosPage.jsx";
 import { MetricasPlantillaPage } from "./modules/metricas/pages/MetricasPlantillaPage.jsx";
+import { HomePage } from "./modules/home/pages/HomePage.jsx";
 
 function App() {
   return (
@@ -57,14 +58,7 @@ function App() {
                 {/* Todas las rutas aquí adentro tendrán el Sidebar y el Topbar */}
                 <Route
                   path="/home"
-                  element={
-                    <div>
-                      Vista de Inicio (Dashboard){" "}
-                      <div>
-                        <PlanTab />
-                      </div>
-                    </div>
-                  }
+                  element={<HomePage planContent={<PlanTab />} />}
                 />
 
                 <Route path="/empleados" element={<EmpleadosPage />} />
