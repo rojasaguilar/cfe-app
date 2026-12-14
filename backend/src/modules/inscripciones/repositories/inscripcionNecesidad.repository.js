@@ -313,6 +313,7 @@ export const obtenerInscripcionesNecesidad = async (
       k.estadoCurso AS "estadoCurso",
       k.tipoProgramacion AS "tipoProgramacion",
       k.modalidad,
+      k.ubicacion,
       k.calificacion
 
     FROM kardex k
@@ -456,6 +457,7 @@ export const insertarInscripcionesNecesidad = async (
       fechaInicioCurso,
       fechaTerminoProgramada,
       modalidad,
+      ubicacion,
       estadoCurso,
       tipoProgramacion
     )
@@ -467,6 +469,7 @@ export const insertarInscripcionesNecesidad = async (
       i."fechaInicio",
       i."fechaTerminoProgramada",
       i.modalidad,
+      i.ubicacion,
       'INSCRITO',
       'F'
 
@@ -476,7 +479,8 @@ export const insertarInscripcionesNecesidad = async (
       "necesidadId" UUID,
       "fechaInicio" DATE,
       "fechaTerminoProgramada" DATE,
-      modalidad VARCHAR(40)
+      modalidad VARCHAR(40),
+      ubicacion VARCHAR(60)
     )
 
     RETURNING
@@ -498,6 +502,7 @@ export const insertarInscripcionesNecesidad = async (
       estadoCurso AS "estadoCurso",
       tipoProgramacion AS "tipoProgramacion",
       modalidad,
+      ubicacion,
       calificacion
     `,
     [JSON.stringify(inscripciones)],

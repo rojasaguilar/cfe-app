@@ -64,11 +64,14 @@ const agruparProgramaciones = (inscripciones) => {
   const mapa = new Map();
 
   for (const inscripcion of inscripciones) {
+    const ubicacion = inscripcion.ubicacion ?? null;
+
     const clave = JSON.stringify([
       inscripcion.cursoId,
       inscripcion.fechaInicioCurso,
       inscripcion.fechaTerminoProgramada,
       inscripcion.modalidad,
+      ubicacion,
     ]);
 
     if (!mapa.has(clave)) {
@@ -77,6 +80,7 @@ const agruparProgramaciones = (inscripciones) => {
         fechaInicio: inscripcion.fechaInicioCurso,
         fechaTerminoProgramada: inscripcion.fechaTerminoProgramada,
         modalidad: inscripcion.modalidad,
+        ubicacion,
         totalInscritos: 0,
         totalAprobados: 0,
         totalReprobados: 0,

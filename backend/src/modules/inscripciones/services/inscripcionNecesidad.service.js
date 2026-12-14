@@ -135,7 +135,7 @@ export const getNecesidadInscripcionById = async (necesidadId) => {
 };
 
 const construirAnalisisNecesidad = async (db, necesidad, data, client) => {
-  const { fechaInicio, fechaTerminoProgramada, modalidad } = data;
+  const { fechaInicio, fechaTerminoProgramada, modalidad, ubicacion } = data;
 
   const empleadosIds = data.empleados.map((empleadoId) =>
     empleadoId.toLowerCase(),
@@ -231,6 +231,7 @@ const construirAnalisisNecesidad = async (db, necesidad, data, client) => {
       fechaInicio,
       fechaTerminoProgramada,
       modalidad,
+      ubicacion,
       tipoProgramacion: "F",
     },
 
@@ -346,7 +347,15 @@ export const confirmarInscripcionesNecesidad = async (necesidadId, data) => {
         throw error;
       }
 
-      const inscripciones = construirRegistrosInscripcionNecesidad(analisis);
+      const inscripciones = analisis.empleados.map((empleado) => ({
+        empleadoId: empleado.empleadoId,
+        cursoId: necesidad.curso.cursoId,
+        necesidadId,
+        fechaInicio: analisis.programacion.fechaInicio,
+        fechaTerminoProgramada: analisis.programacion.fechaTerminoProgramada,
+        modalidad: analisis.programacion.modalidad,
+        ubicacion: analisis.programacion.ubicacion,
+      }));
 
       const registros = await insertarInscripcionesNecesidad(
         db,
