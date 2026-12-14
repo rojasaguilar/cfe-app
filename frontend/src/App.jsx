@@ -32,6 +32,7 @@ import { ConfirmModal } from "./components/ConfirmModal";
 import { getPlanes } from "./modules/planCapacitacion/plan.service.js";
 import { GestionInscripcionNecesidadPage } from "./modules/inscripciones/components/necesidades/GestionInscripcionNecesidadPage.jsx";
 import { MetricasDashboardPage } from "./modules/metricas/pages/MetricasDashboardPage.jsx";
+import { MetricasCapacitacionPage } from "./modules/metricas/pages/MetricasCapacitacionPage.jsx";
 
 function App() {
   return (
@@ -142,6 +143,11 @@ function App() {
                 {/* MNETRCIAS */}
                 <Route path="metricas">
                   <Route index element={<MetricasDashboardPage />} />
+
+                  <Route
+                    path="capacitacion"
+                    element={<MetricasCapacitacionPage />}
+                  />
                 </Route>
               </Route>
             </Route>

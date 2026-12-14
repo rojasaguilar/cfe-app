@@ -1,21 +1,10 @@
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
 
-import {
-  Building2,
-  ChartNoAxesCombined,
-  LoaderCircle,
-} from "lucide-react";
+import { Building2, ChartNoAxesCombined, LoaderCircle } from "lucide-react";
 
-import {
-  useFiltrosMetricas,
-} from "../hooks/useFiltrosMetricas.js";
+import { useFiltrosMetricas } from "../hooks/useFiltrosMetricas.js";
 
-import {
-  useMetricasResumen,
-} from "../hooks/useMetricasResumen.js";
+import { useMetricasResumen } from "../hooks/useMetricasResumen.js";
 
 import { DashboardHeader } from "../components/resumen/DashboardHeader.jsx";
 import { IndicadoresPrincipales } from "../components/resumen/IndicadoresPrincipales.jsx";
@@ -46,9 +35,7 @@ export const MetricasDashboardPage = () => {
     cargandoInicial,
     actualizando,
     ultimaActualizacion,
-  } = useMetricasResumen(
-    gestionFiltros.filtrosAplicados,
-  );
+  } = useMetricasResumen(gestionFiltros.filtrosAplicados);
 
   const [departamentos, setDepartamentos] = useState([]);
 
@@ -63,15 +50,13 @@ export const MetricasDashboardPage = () => {
     }
   }, [data]);
 
-  const filtrosAplicados =
-    gestionFiltros.filtrosAplicados;
+  const filtrosAplicados = gestionFiltros.filtrosAplicados;
 
   const datosCoinciden =
     data &&
     data.periodo.desde === filtrosAplicados.desde &&
     data.periodo.hasta === filtrosAplicados.hasta &&
-    (data.departamentoId ?? null) ===
-      (filtrosAplicados.departamentoId ?? null);
+    (data.departamentoId ?? null) === (filtrosAplicados.departamentoId ?? null);
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -88,15 +73,9 @@ export const MetricasDashboardPage = () => {
           loading={loading}
         />
 
-        {error && (
-          <MetricasError
-            error={error}
-            onRetry={actualizar}
-          />
-        )}
+        {error && <MetricasError error={error} onRetry={actualizar} />}
 
-        {(cargandoInicial ||
-          (loading && !datosCoinciden)) && (
+        {(cargandoInicial || (loading && !datosCoinciden)) && (
           <MetricasSkeleton />
         )}
 
@@ -109,20 +88,13 @@ export const MetricasDashboardPage = () => {
                 </p>
 
                 <p className="mt-1 text-sm font-semibold text-slate-700">
-                  {formatearPeriodo(
-                    data.periodo.desde,
-                    data.periodo.hasta,
-                  )}
+                  {formatearPeriodo(data.periodo.desde, data.periodo.hasta)}
                 </p>
               </div>
 
               {actualizando && (
                 <div className="flex items-center gap-2 text-xs text-emerald-700">
-                  <LoaderCircle
-                    size={15}
-                    className="animate-spin"
-                  />
-
+                  <LoaderCircle size={15} className="animate-spin" />
                   Actualizando indicadores...
                 </div>
               )}
@@ -141,34 +113,28 @@ export const MetricasDashboardPage = () => {
 
             <ResumenProgramacion
               programacion={data.resumen.programacion}
-              distribucion={
-                data.distribuciones.estadosProgramacion
-              }
+              distribucion={data.distribuciones.estadosProgramacion}
+              actionHref="/metricas/capacitacion"
             />
 
             <MetricSection
               title="Capacitación ejecutada"
               description="Análisis del comportamiento de las actividades concluidas."
               icon={ChartNoAxesCombined}
+              actionHref="/metricas/capacitacion"
             >
-              <EvolucionCapacitacionChart
-                data={data.evolucionMensual}
-              />
+              <EvolucionCapacitacionChart data={data.evolucionMensual} />
             </MetricSection>
 
             <div className="grid items-start gap-6 xl:grid-cols-2">
               <ResumenCreditos
                 creditos={data.resumen.creditos}
-                distribucion={
-                  data.distribuciones.baterias
-                }
+                distribucion={data.distribuciones.baterias}
               />
 
               <ResumenPlantilla
                 plantilla={data.resumen.plantilla}
-                distribucion={
-                  data.distribuciones.plantilla
-                }
+                distribucion={data.distribuciones.plantilla}
               />
             </div>
 
@@ -177,22 +143,19 @@ export const MetricasDashboardPage = () => {
               description="Comparación de resultados y seguimiento de la programación."
               icon={Building2}
             >
-              <ComparativaDepartamental
-                departamentos={data.departamentos}
-              />
+              <ComparativaDepartamental departamentos={data.departamentos} />
             </MetricSection>
 
             <footer className="border-t border-slate-200 pb-2 pt-4 text-xs leading-relaxed text-slate-400">
               <p>
                 Fecha de corte de créditos:{" "}
-                {formatearFecha(data.fechaCorteCreditos)}.
-                La plantilla y las baterías corresponden a
-                su configuración actual.
+                {formatearFecha(data.fechaCorteCreditos)}. La plantilla y las
+                baterías corresponden a su configuración actual.
               </p>
 
               <p className="mt-1">
-                Los indicadores de horas dependen de la
-                duración registrada en el catálogo de cursos.
+                Los indicadores de horas dependen de la duración registrada en
+                el catálogo de cursos.
               </p>
             </footer>
           </>
