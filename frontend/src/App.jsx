@@ -26,6 +26,8 @@ import { CrearNecesidadPage } from "./modules/necesidades/pages/CrearNecesidadPa
 import { NecesidadDetallePage } from "./modules/necesidades/pages/NecesidadDetallePage";
 import { AportarNecesidadPage } from "./modules/necesidades/pages/AportarNecesidadPage";
 import { InscripcionPlanPage } from "./modules/inscripciones/pages/InscripcionPlanPage";
+import { NecesidadesInscripcionPage } from "./modules/inscripciones/pages/NecesidadesInscripcionPage";
+
 import { ConfirmModal } from "./components/ConfirmModal";
 import { getPlanes } from "./modules/planCapacitacion/plan.service.js";
 
@@ -113,9 +115,11 @@ function App() {
                   />
                 </Route>
 
+                {/* INSCRIPCIONES */}
                 <Route path="inscripciones">
+                  {/* PLAN CAPACITACION */}
                   <Route
-                    path="test"
+                    path="plan"
                     element={
                       <InscripcionPlanPage
                         ConfirmModal={ConfirmModal}
@@ -123,6 +127,16 @@ function App() {
                       />
                     }
                   />
+
+                  {/* NECESIDADES */}
+                  <Route path="necesidades">
+                    <Route index element={<NecesidadesInscripcionPage />}>
+                      {/* <Route
+                        path=":necesidadId"
+                        element={<GestionInscripcionNecesidadPage />}
+                      /> */}
+                    </Route>
+                  </Route>
                 </Route>
               </Route>
             </Route>

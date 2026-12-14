@@ -80,6 +80,26 @@ export const Layout = () => {
       label: "Necesidades",
       href: "/necesidades",
     },
+
+    {
+      id: "inscripciones",
+      icon: ClipboardList,
+      label: "Inscripciones",
+      subItems: [
+        {
+          id: "inscripciones-plan",
+          icon: CalendarCheck,
+          label: "Plan de capacitación",
+          href: "/inscripciones/plan",
+        },
+        {
+          id: "inscripciones-necesidades",
+          icon: Users,
+          label: "Necesidades",
+          href: "/inscripciones/necesidades",
+        },
+      ],
+    },
   ];
 
   return (
