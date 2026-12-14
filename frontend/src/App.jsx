@@ -30,6 +30,7 @@ import { NecesidadesInscripcionPage } from "./modules/inscripciones/pages/Necesi
 
 import { ConfirmModal } from "./components/ConfirmModal";
 import { getPlanes } from "./modules/planCapacitacion/plan.service.js";
+import { GestionInscripcionNecesidadPage } from "./modules/inscripciones/components/necesidades/GestionInscripcionNecesidadPage.jsx";
 
 function App() {
   return (
@@ -117,7 +118,6 @@ function App() {
 
                 {/* INSCRIPCIONES */}
                 <Route path="inscripciones">
-                  {/* PLAN CAPACITACION */}
                   <Route
                     path="plan"
                     element={
@@ -128,14 +128,13 @@ function App() {
                     }
                   />
 
-                  {/* NECESIDADES */}
                   <Route path="necesidades">
-                    <Route index element={<NecesidadesInscripcionPage />}>
-                      {/* <Route
-                        path=":necesidadId"
-                        element={<GestionInscripcionNecesidadPage />}
-                      /> */}
-                    </Route>
+                    <Route index element={<NecesidadesInscripcionPage />} />
+
+                    <Route
+                      path=":necesidadId"
+                      element={<GestionInscripcionNecesidadPage />}
+                    />
                   </Route>
                 </Route>
               </Route>

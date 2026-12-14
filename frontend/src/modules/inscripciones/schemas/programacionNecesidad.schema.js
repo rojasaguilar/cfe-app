@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ModalidadesKardex } from "./../constants/inscripcionNecesidad.constants.js";
+import { ModalidadesKardex } from "./../constants/inscripcion.constants.js";
 
 export const programacionNecesidadSchema = z
   .strictObject({

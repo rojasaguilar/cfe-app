@@ -213,6 +213,20 @@ CREATE INDEX idx_kardex_necesidad
 ON kardex (necesidadId)
 WHERE necesidadId IS NOT NULL;
 
+ALTER TABLE kardex
+ADD COLUMN ubicacion VARCHAR(60);
+
+ALTER TABLE kardex
+ADD CONSTRAINT chk_kardex_ubicacion
+CHECK (
+    tipoProgramacion <> 'F'
+    OR modalidad NOT IN ('PRESENCIAL', 'SITIO')
+    OR (
+        ubicacion IS NOT NULL
+        AND LENGTH(TRIM(ubicacion)) > 0
+    )
+);
+
 create table planCapacitacion (
     planId UUID primary key default gen_random_uuid(),
 
