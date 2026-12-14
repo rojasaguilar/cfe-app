@@ -33,6 +33,7 @@ import { getPlanes } from "./modules/planCapacitacion/plan.service.js";
 import { GestionInscripcionNecesidadPage } from "./modules/inscripciones/components/necesidades/GestionInscripcionNecesidadPage.jsx";
 import { MetricasDashboardPage } from "./modules/metricas/pages/MetricasDashboardPage.jsx";
 import { MetricasCapacitacionPage } from "./modules/metricas/pages/MetricasCapacitacionPage.jsx";
+import { MetricasCreditosPage } from "./modules/metricas/pages/MetricasCreditosPage.jsx";
 
 function App() {
   return (
@@ -148,6 +149,8 @@ function App() {
                     path="capacitacion"
                     element={<MetricasCapacitacionPage />}
                   />
+
+                  <Route path="creditos" element={<MetricasCreditosPage />} />
                 </Route>
               </Route>
             </Route>
