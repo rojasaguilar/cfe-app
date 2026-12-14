@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   getBateriaByEmpleado,
@@ -14,70 +14,140 @@ import { EditEmpleadoModal } from "../components/EditEmpleadoModal";
 import { Alert, Box, Button, CircularProgress } from "@mui/material";
 import { ArrowLeft, Pencil } from "lucide-react";
 
+const obtenerData = (response) => response?.data ?? response;
+
+const obtenerMensajeError = (error, mensajeDefault) =>
+  error?.response?.data?.message ??
+  error?.message ??
+  mensajeDefault;
+
 export const EmpleadoViewPage = () => {
   const { empleadoid } = useParams();
   const navigate = useNavigate();
 
+  const requestIdRef = useRef(0);
+
   const [empleado, setEmpleado] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
   const [baterias, setBaterias] = useState({});
   const [kardex, setKardex] = useState({});
+  const [cuentaUsuario, setCuentaUsuario] = useState({});
+
   const [bateriasError, setBateriasError] = useState(null);
   const [kardexError, setKardexError] = useState(null);
+  const [cuentaError, setCuentaError] = useState(null);
+
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [cuentaUsuario, setCuentaUsuario] = useState({});
 
   const fetchEmpleado = useCallback(
     async (showSpinner = true) => {
+      const requestId = ++requestIdRef.current;
+
+      const esConsultaActual = () =>
+        requestId === requestIdRef.current;
+
+      if (!empleadoid) {
+        setEmpleado(null);
+        setLoading(false);
+        setError("No se especificó el identificador del empleado.");
+        return;
+      }
+
+      if (showSpinner) {
+        setLoading(true);
+      }
+
+      setError(null);
+      setBateriasError(null);
+      setKardexError(null);
+      setCuentaError(null);
+
       try {
-        if (showSpinner) {
-          setLoading(true);
-        }
-        setError(null);
         const response = await getEmpleado(empleadoid);
-        const data = response?.data ?? response;
-        setEmpleado(data);
+        const empleadoData = obtenerData(response);
 
-        const bateriasResponse = await getBateriaByEmpleado(empleadoid);
-        const bateriasData = bateriasResponse?.data ?? bateriasResponse;
-        setBaterias(bateriasData);
+        if (!esConsultaActual()) return;
 
-        const kardexResponse = await getKardexEmpleado(empleadoid);
-        const kardexData = kardexResponse?.data ?? kardexResponse;
-        setKardex(kardexData);
+        if (!empleadoData) {
+          throw new Error("No se encontró el empleado solicitado.");
+        }
 
-        const cuentaResponse = await getCuentaUsuario(empleadoid);
-        const cuentaData = cuentaResponse?.data ?? cuentaResponse;
-        setCuentaUsuario(cuentaData);
-        // } catch (bateriaErr) {
-      } catch (err) {
-        console.log(err.statusCode);
+        setEmpleado(empleadoData);
 
-        if (err.comingFrom === "bateria_service") {
+        const [
+          bateriasResult,
+          kardexResult,
+          cuentaResult,
+        ] = await Promise.allSettled([
+          getBateriaByEmpleado(empleadoid),
+          getKardexEmpleado(empleadoid),
+          getCuentaUsuario(empleadoid),
+        ]);
+
+        if (!esConsultaActual()) return;
+
+        if (bateriasResult.status === "fulfilled") {
+          setBaterias(
+            obtenerData(bateriasResult.value) ?? {},
+          );
+        } else {
           setBaterias({});
+
           setBateriasError(
-            err?.message || "Batería no disponible para este empleado.",
+            obtenerMensajeError(
+              bateriasResult.reason,
+              "Batería no disponible para este empleado.",
+            ),
           );
-          console.warn("Baterías no disponibles para el empleado:", err);
-        }
-        if (err.comingFrom === "kardex_service") {
-          setKardex([]);
-          setKardexError(
-            err?.message || "Kardex no disponible para este empleado.",
-          );
-          console.warn("Kardex no disponible:", err);
         }
 
-        if (err.comingFrom === "empleado_service") {
-          setCuentaUsuario({});
-          // setCuentaError(
-          //   err?.message || "Cuenta no disponible para este empleado.",
-          // );
-          console.warn("Cuenta no disponible:", err);
+        if (kardexResult.status === "fulfilled") {
+          setKardex(
+            obtenerData(kardexResult.value) ?? {},
+          );
+        } else {
+          setKardex({});
+
+          setKardexError(
+            obtenerMensajeError(
+              kardexResult.reason,
+              "Kardex no disponible para este empleado.",
+            ),
+          );
         }
+
+        if (cuentaResult.status === "fulfilled") {
+          setCuentaUsuario(
+            obtenerData(cuentaResult.value) ?? {},
+          );
+        } else {
+          setCuentaUsuario({});
+
+          setCuentaError(
+            obtenerMensajeError(
+              cuentaResult.reason,
+              "Cuenta no disponible para este empleado.",
+            ),
+          );
+        }
+      } catch (err) {
+        if (!esConsultaActual()) return;
+
+        setEmpleado(null);
+        setBaterias({});
+        setKardex({});
+        setCuentaUsuario({});
+
+        setError(
+          obtenerMensajeError(
+            err,
+            "No fue posible cargar el expediente del empleado.",
+          ),
+        );
       } finally {
-        if (showSpinner) {
+        if (esConsultaActual()) {
           setLoading(false);
         }
       }
@@ -85,50 +155,41 @@ export const EmpleadoViewPage = () => {
     [empleadoid],
   );
 
-  console.log(cuentaUsuario);
-
   useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      if (!empleadoid) {
-        setLoading(false);
-        setError("No se especificó el identificador del empleado.");
-        return;
-      }
-      if (active) {
-        await fetchEmpleado(true);
-      }
-    };
-
-    load();
+    fetchEmpleado(true);
 
     return () => {
-      active = false;
+      requestIdRef.current += 1;
     };
-  }, [empleadoid, fetchEmpleado]);
+  }, [fetchEmpleado]);
 
   const handleUpdateEmpleado = async (id, payload) => {
     await updateEmpleado(id, payload);
+
     setIsEditOpen(false);
+
     await fetchEmpleado(false);
   };
 
   if (loading) {
     return (
-      <Box className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
+      <Box className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <CircularProgress size={36} />
-        <p className="text-sm text-slate-500">Cargando expediente...</p>
+
+        <p className="text-sm text-slate-500">
+          Cargando expediente...
+        </p>
       </Box>
     );
   }
 
   if (error || !empleado) {
     return (
-      <main className="max-w-4xl mx-auto p-6 space-y-4">
+      <div className="mx-auto max-w-4xl space-y-4 p-6">
         <Alert severity="error">
           {error || "No se encontró el empleado solicitado."}
         </Alert>
+
         <Button
           startIcon={<ArrowLeft size={16} />}
           variant="outlined"
@@ -136,13 +197,13 @@ export const EmpleadoViewPage = () => {
         >
           Volver a empleados
         </Button>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="max-w-8xl mx-auto p-4 sm:p-6 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="mx-auto max-w-8xl space-y-6 p-4 sm:p-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Button
           startIcon={<ArrowLeft size={16} />}
           variant="outlined"
@@ -172,8 +233,9 @@ export const EmpleadoViewPage = () => {
         </Button>
       </header>
 
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <DatosGeneralesCard empleado={empleado} />
+
         <BateriasCard
           bateriaActual={baterias?.bateriaActual ?? null}
           bateriaSuperior={baterias?.bateriaSuperior ?? null}
@@ -181,11 +243,23 @@ export const EmpleadoViewPage = () => {
         />
       </section>
 
+      {kardexError && (
+        <Alert severity="warning">
+          {kardexError}
+        </Alert>
+      )}
+
+      {cuentaError && (
+        <Alert severity="warning">
+          {cuentaError}
+        </Alert>
+      )}
+
       <ExpedienteTabsCard
         empleado={empleado}
         kardex={kardex}
         cuentaUsuario={cuentaUsuario}
-        onCuentaCreated={() => fetchEmpleado()}
+        onCuentaCreated={() => fetchEmpleado(false)}
       />
 
       <EditEmpleadoModal
@@ -194,6 +268,6 @@ export const EmpleadoViewPage = () => {
         onClose={() => setIsEditOpen(false)}
         onSubmit={handleUpdateEmpleado}
       />
-    </main>
+    </div>
   );
 };
