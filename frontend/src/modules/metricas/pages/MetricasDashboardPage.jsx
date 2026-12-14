@@ -130,6 +130,7 @@ export const MetricasDashboardPage = () => {
               <ResumenCreditos
                 creditos={data.resumen.creditos}
                 distribucion={data.distribuciones.baterias}
+                actionHref="/metricas/creditos"
               />
 
               <ResumenPlantilla

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   GraduationCap,
@@ -8,15 +9,12 @@ import {
   BriefcaseBusiness,
   LoaderCircle,
   Info,
+  UsersRound,
 } from "lucide-react";
 
-import {
-  useFiltrosFechaCorte,
-} from "../hooks/useFiltrosFechaCorte.js";
+import { useFiltrosFechaCorte } from "../hooks/useFiltrosFechaCorte.js";
 
-import {
-  useMetricasCreditos,
-} from "../hooks/useMetricasCreditos.js";
+import { useMetricasCreditos } from "../hooks/useMetricasCreditos.js";
 
 import { MetricPageHeader } from "../components/shared/MetricPageHeader.jsx";
 import { MetricSection } from "../components/shared/MetricSection.jsx";
@@ -29,15 +27,12 @@ import { CoberturaBaterias } from "../components/creditos/CoberturaBaterias.jsx"
 import { ComparativaCreditosChart } from "../components/creditos/ComparativaCreditosChart.jsx";
 import { CreditosTable } from "../components/creditos/CreditosTable.jsx";
 
-import {
-  formatearFecha,
-} from "../utils/formatearMetricas.js";
+import { formatearFecha } from "../utils/formatearMetricas.js";
 
 export const MetricasCreditosPage = () => {
   const gestionFiltros = useFiltrosFechaCorte();
 
-  const filtrosAplicados =
-    gestionFiltros.filtrosAplicados;
+  const filtrosAplicados = gestionFiltros.filtrosAplicados;
 
   const {
     data,
@@ -67,8 +62,7 @@ export const MetricasCreditosPage = () => {
   const datosCoinciden =
     data &&
     data.fechaCorte === filtrosAplicados.fechaCorte &&
-    (data.departamentoId ?? null) ===
-      (filtrosAplicados.departamentoId ?? null);
+    (data.departamentoId ?? null) === (filtrosAplicados.departamentoId ?? null);
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -80,6 +74,15 @@ export const MetricasCreditosPage = () => {
           loading={loading}
           ultimaActualizacion={ultimaActualizacion}
           onRefresh={actualizar}
+          actions={
+            <Link
+              to="/metricas/creditos/empleados"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+            >
+              <UsersRound size={17} />
+              Avance por trabajador
+            </Link>
+          }
         />
 
         <FiltrosFechaCorte
@@ -88,15 +91,9 @@ export const MetricasCreditosPage = () => {
           loading={loading}
         />
 
-        {error && (
-          <MetricasError
-            error={error}
-            onRetry={actualizar}
-          />
-        )}
+        {error && <MetricasError error={error} onRetry={actualizar} />}
 
-        {(cargandoInicial ||
-          (loading && !datosCoinciden)) && (
+        {(cargandoInicial || (loading && !datosCoinciden)) && (
           <MetricasSkeleton />
         )}
 
@@ -115,11 +112,7 @@ export const MetricasCreditosPage = () => {
 
               {actualizando && (
                 <div className="flex items-center gap-2 text-xs text-emerald-700">
-                  <LoaderCircle
-                    size={15}
-                    className="animate-spin"
-                  />
-
+                  <LoaderCircle size={15} className="animate-spin" />
                   Actualizando indicadores...
                 </div>
               )}
@@ -136,9 +129,7 @@ export const MetricasCreditosPage = () => {
               description="Resumen de los requisitos de capacitación y su cumplimiento."
               icon={GraduationCap}
             >
-              <IndicadoresCreditos
-                resumen={data.resumen}
-              />
+              <IndicadoresCreditos resumen={data.resumen} />
             </MetricSection>
 
             <MetricSection
@@ -157,9 +148,7 @@ export const MetricasCreditosPage = () => {
               description="Identificación de los departamentos con mayor avance o rezago."
               icon={ChartNoAxesCombined}
             >
-              <ComparativaCreditosChart
-                data={data.departamentos}
-              />
+              <ComparativaCreditosChart data={data.departamentos} />
             </MetricSection>
 
             <MetricSection
@@ -167,10 +156,7 @@ export const MetricasCreditosPage = () => {
               description="Consolidado de créditos y cobertura por área de trabajo."
               icon={Building2}
             >
-              <CreditosTable
-                data={data.departamentos}
-                tipo="DEPARTAMENTO"
-              />
+              <CreditosTable data={data.departamentos} tipo="DEPARTAMENTO" />
             </MetricSection>
 
             <MetricSection
@@ -178,17 +164,11 @@ export const MetricasCreditosPage = () => {
               description="Cumplimiento de los requisitos específicos de cada puesto."
               icon={BriefcaseBusiness}
             >
-              <CreditosTable
-                data={data.puestos}
-                tipo="PUESTO"
-              />
+              <CreditosTable data={data.puestos} tipo="PUESTO" />
             </MetricSection>
 
             <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-              <Info
-                size={19}
-                className="mt-0.5 shrink-0 text-blue-600"
-              />
+              <Info size={19} className="mt-0.5 shrink-0 text-blue-600" />
 
               <div>
                 <h4 className="text-xs font-semibold text-blue-800">
@@ -196,24 +176,20 @@ export const MetricasCreditosPage = () => {
                 </h4>
 
                 <p className="mt-1 text-xs leading-relaxed text-blue-700">
-                  Los créditos se calculan utilizando las
-                  baterías, puestos y trabajadores activos
-                  actuales. Se consideran los cursos
-                  aprobados hasta la fecha de corte
-                  seleccionada.
+                  Los créditos se calculan utilizando las baterías, puestos y
+                  trabajadores activos actuales. Se consideran los cursos
+                  aprobados hasta la fecha de corte seleccionada.
                 </p>
 
                 <p className="mt-2 text-xs leading-relaxed text-blue-700">
-                  El porcentaje general corresponde a la
-                  relación entre el HTCT y el HTCP
-                  acumulados, no al promedio de los
-                  porcentajes individuales.
+                  El porcentaje general corresponde a la relación entre el HTCT
+                  y el HTCP acumulados, no al promedio de los porcentajes
+                  individuales.
                 </p>
 
                 <p className="mt-2 text-xs leading-relaxed text-blue-700">
-                  Los cursos sin duración registrada pueden
-                  afectar los indicadores calculados por
-                  horas.
+                  Los cursos sin duración registrada pueden afectar los
+                  indicadores calculados por horas.
                 </p>
               </div>
             </div>
