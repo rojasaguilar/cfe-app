@@ -1,6 +1,4 @@
-import {
-  IncidenciaInscripcion as Incidencia,
-} from "../constants/inscripcion.constants.js";
+import { IncidenciaInscripcion as Incidencia } from "../constants/inscripcion.constants.js";
 
 import {
   normalizarTexto,
@@ -8,22 +6,16 @@ import {
   crearIncidencia,
 } from "./inscripcion.utils.js";
 
-import {
-  sonModalidadesCompatibles,
-} from "./homologarModalidad.js";
+import { sonModalidadesCompatibles } from "./homologarModalidad.js";
 
-const construirCandidata = (
-  oferta,
-  grupo,
-  empleadoId,
-  participaciones,
-) => {
+import { validarProgramacion } from "./validarProgramacion.js";
+
+const construirCandidata = (oferta, grupo, empleadoId, participaciones) => {
   const planificado = participaciones.has(
-    crearClaveParticipacion(
-      empleadoId,
-      oferta.ofertaid,
-    ),
+    crearClaveParticipacion(empleadoId, oferta.ofertaid),
   );
+
+  const programacion = validarProgramacion(grupo, oferta);
 
   return {
     ofertaId: oferta.ofertaid,
@@ -31,11 +23,20 @@ const construirCandidata = (
     fechaInicio: oferta.fechainicio,
     fechaTermino: oferta.fechatermino,
     modalidad: oferta.modalidad,
-    ubicacion: oferta.ubicacion,
+    ubicacion: programacion.ubicacion,
     capacidad: oferta.capacidad,
     inscritos: oferta.inscritos,
     estadoOferta: oferta.estadooferta,
     planificado,
+
+    modalidadValida: programacion.modalidadValida,
+    ubicacionValida: programacion.ubicacionValida,
+
+    puedeInscribir:
+      programacion.modalidadValida && programacion.ubicacionValida,
+
+    incidencias: programacion.incidencias,
+
     coincidencias: {
       fechas:
         oferta.fechainicio === grupo.fechaInicio &&
@@ -43,14 +44,11 @@ const construirCandidata = (
 
       ubicacion: grupo.ubicacion
         ? normalizarTexto(grupo.ubicacion) ===
-          normalizarTexto(oferta.ubicacion)
+          normalizarTexto(oferta.ubicacion ?? "")
         : null,
 
       modalidad: grupo.modalidad
-        ? sonModalidadesCompatibles(
-            grupo.modalidad,
-            oferta.modalidad,
-          )
+        ? sonModalidadesCompatibles(grupo.modalidad, oferta.modalidad)
         : null,
     },
   };
@@ -63,12 +61,7 @@ export const resolverOferta = ({
   participaciones,
 }) => {
   const candidatas = ofertas.map((oferta) =>
-    construirCandidata(
-      oferta,
-      grupo,
-      empleadoId,
-      participaciones,
-    ),
+    construirCandidata(oferta, grupo, empleadoId, participaciones),
   );
 
   if (candidatas.length === 0) {
@@ -173,9 +166,7 @@ export const resolverOferta = ({
   }
 
   return {
-    oferta: candidatas.length === 1
-      ? candidatas[0]
-      : null,
+    oferta: candidatas.length === 1 ? candidatas[0] : null,
 
     ofertasCandidatas: candidatas,
     requiereRevision: true,

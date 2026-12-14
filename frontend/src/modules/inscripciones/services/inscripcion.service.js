@@ -47,3 +47,9 @@ export const confirmarInscripcionesNecesidadService = async (
 
   return response.data.data;
 };
+
+export const getUbicacionesService = async () => {
+  const response = await api.get("/inscripciones/ubicaciones");
+
+  return response.data.data;
+};

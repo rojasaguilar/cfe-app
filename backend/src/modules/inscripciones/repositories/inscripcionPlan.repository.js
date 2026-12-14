@@ -20,8 +20,6 @@ export const obtenerPlan = async (planId, client) => {
   return result.rows[0] ?? null;
 };
 
-
-
 export const obtenerCursosPorCodigo = async (codigos, client) => {
   const db = Database.getInstance();
 
@@ -124,10 +122,7 @@ export const obtenerInscripcionesExistentes = async (
   return result.rows;
 };
 
-export const insertarInscripcionesPlan = async (
-  inscripciones,
-  client,
-) => {
+export const insertarInscripcionesPlan = async (inscripciones, client) => {
   const db = Database.getInstance();
 
   const result = await db.query(
@@ -136,34 +131,44 @@ export const insertarInscripcionesPlan = async (
         cursoId,
         ofertaId,
         fechaInicioCurso,
+        fechaTerminoProgramada,
         estadoCurso,
         tipoProgramacion,
-        modalidad
+        modalidad,
+        ubicacion
      )
      SELECT
         i."empleadoId",
         i."cursoId",
         i."ofertaId",
         i."fechaInicio",
+        i."fechaTerminoProgramada",
         'INSCRITO',
         'D',
-        i.modalidad
-     FROM jsonb_to_recordset($1::JSONB) AS i (
+        i.modalidad,
+        o.ubicacion
+     FROM JSONB_TO_RECORDSET($1::JSONB) AS i (
         "empleadoId" UUID,
         "cursoId" UUID,
         "ofertaId" UUID,
         "fechaInicio" DATE,
+        "fechaTerminoProgramada" DATE,
         modalidad VARCHAR(40)
      )
+     INNER JOIN oferta_planCapacitacion o
+        ON o.ofertaId = i."ofertaId"
+        AND o.cursoId = i."cursoId"
      RETURNING
         kardexId,
         empleadoId,
         cursoId,
         ofertaId,
         fechaInicioCurso::TEXT AS fechaInicioCurso,
+        fechaTerminoProgramada::TEXT AS fechaTerminoProgramada,
         estadoCurso,
         tipoProgramacion,
-        modalidad`,
+        modalidad,
+        ubicacion`,
     [JSON.stringify(inscripciones)],
     client,
   );

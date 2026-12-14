@@ -53,6 +53,7 @@ const analizarEmpleado = ({
     puesto: empleado?.puesto ?? null,
     ofertaId: null,
     modalidad: null,
+    ubicacion: null,
     planificado: null,
     estado: Estado.NO_ELEGIBLE,
     incidencias: [],
@@ -115,7 +116,10 @@ const analizarEmpleado = ({
       (oferta) => oferta.ofertaid === existente.ofertaid,
     );
 
-    if (existente.tipoprogramacion !== "D" || !ofertaExistente) {
+    if (
+      existente.tipoprogramacion !== "D" ||
+      !ofertaExistente
+    ) {
       resultado.estado = Estado.NO_ELEGIBLE;
       resultado.kardexId = existente.kardexid;
 
@@ -133,9 +137,14 @@ const analizarEmpleado = ({
     resultado.kardexId = existente.kardexid;
     resultado.estadoCurso = existente.estadocurso;
     resultado.ofertaId = existente.ofertaid;
+    resultado.modalidad = existente.modalidad ?? null;
+    resultado.ubicacion = existente.ubicacion ?? null;
 
     resultado.planificado = participaciones.has(
-      crearClaveParticipacion(empleado.empleadoid, existente.ofertaid),
+      crearClaveParticipacion(
+        empleado.empleadoid,
+        existente.ofertaid,
+      ),
     );
 
     resultado.incidencias.push(
@@ -168,9 +177,12 @@ const analizarEmpleado = ({
     participaciones,
   });
 
-  resultado.ofertasCandidatas = resolucion.ofertasCandidatas;
+  resultado.ofertasCandidatas =
+    resolucion.ofertasCandidatas;
 
-  resultado.incidencias.push(...resolucion.incidencias);
+  resultado.incidencias.push(
+    ...resolucion.incidencias,
+  );
 
   if (!resolucion.oferta) {
     resultado.estado = resolucion.requiereRevision
@@ -184,13 +196,35 @@ const analizarEmpleado = ({
 
   resultado.ofertaId = oferta.ofertaId;
   resultado.planificado = oferta.planificado;
+  resultado.ubicacion = oferta.ubicacion;
 
-  const modalidad = homologarModalidad(grupo.modalidad, oferta.modalidad);
+  const modalidad = homologarModalidad(
+    grupo.modalidad,
+    oferta.modalidad,
+  );
 
   resultado.modalidad = modalidad.modalidad;
 
   if (modalidad.incidencia) {
     resultado.incidencias.push(modalidad.incidencia);
+  }
+
+  if (!oferta.puedeInscribir || modalidad.modalidad === null) {
+    resultado.estado = Estado.NO_ELEGIBLE;
+
+    resultado.incidencias = [
+      ...new Map(
+        [
+          ...resultado.incidencias,
+          ...oferta.incidencias,
+        ].map((incidencia) => [
+          incidencia.codigo,
+          incidencia,
+        ]),
+      ).values(),
+    ];
+
+    return resultado;
   }
 
   if (!resultado.planificado) {
@@ -202,7 +236,10 @@ const analizarEmpleado = ({
     );
   }
 
-  if (resolucion.requiereRevision || modalidad.requiereRevision) {
+  if (
+    resolucion.requiereRevision ||
+    modalidad.requiereRevision
+  ) {
     resultado.estado = Estado.PENDIENTE_REVISION;
 
     return resultado;
@@ -214,7 +251,6 @@ const analizarEmpleado = ({
 
   return resultado;
 };
-
 export const analizarInscripcionesPlan = async (data) => {
   const { planId, cursos } = data;
 
@@ -501,11 +537,11 @@ export const confirmarInscripcionesPlan = async (data) => {
         client,
       );
 
-      if (registros.length !== inscripciones.length) {
+      if (registros.length !== inscripcionesValidas.length) {
         throw new AppError(
-          "inscripcion_service",
-          "No fue posible registrar todas las inscripciones",
-          500,
+          "inscripcion_plan_service",
+          "No fue posible registrar todas las inscripciones solicitadas.",
+          409,
         );
       }
 

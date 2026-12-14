@@ -33,6 +33,7 @@ export const IncidenciaInscripcion = Object.freeze({
   OFERTA_CURSO_NO_COINCIDENTE: "OFERTA_CURSO_NO_COINCIDENTE",
   NO_PLANIFICADO_SIN_AUTORIZACION: "NO_PLANIFICADO_SIN_AUTORIZACION",
   DISCREPANCIAS_SIN_AUTORIZACION: "DISCREPANCIAS_SIN_AUTORIZACION",
+  UBICACION_OFERTA_NO_DEFINIDA: "UBICACION_OFERTA_NO_DEFINIDA",
 });
 
 export const ModalidadesKardex = Object.freeze([
@@ -58,3 +59,12 @@ export const EstadoParticipanteNecesidad = Object.freeze({
   INSCRITO: "INSCRITO",
   NO_ELEGIBLE: "NO_ELEGIBLE",
 });
+
+export const UbicacionesPredeterminadas = Object.freeze([
+  "CENAC OCC",
+  "CENAC SUR",
+  "CENAC CEL",
+  "CENAC NOR",
+]);
+
+export const ModalidadesConUbicacion = Object.freeze(["PRESENCIAL", "SITIO"]);

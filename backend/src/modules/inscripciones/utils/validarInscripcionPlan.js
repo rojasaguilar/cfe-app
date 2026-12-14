@@ -1,4 +1,6 @@
-import { IncidenciaInscripcion as Incidencia } from "../constants/inscripcion.constants.js";
+import {
+  IncidenciaInscripcion as Incidencia,
+} from "../constants/inscripcion.constants.js";
 
 import {
   crearClaveInscripcion,
@@ -24,6 +26,7 @@ export const validarInscripcionPlan = ({
     cursoId,
     ofertaId,
     fechaInicio,
+    fechaTerminoProgramada,
     aceptarNoPlanificado,
     aceptarDiscrepancias,
   } = inscripcion;
@@ -50,7 +53,10 @@ export const validarInscripcionPlan = ({
 
   if (!curso) {
     incidencias.push(
-      crearIncidencia(Incidencia.CURSO_NO_ENCONTRADO, "El curso no existe."),
+      crearIncidencia(
+        Incidencia.CURSO_NO_ENCONTRADO,
+        "El curso no existe.",
+      ),
     );
   } else if (curso.activo !== true) {
     incidencias.push(
@@ -77,7 +83,11 @@ export const validarInscripcionPlan = ({
     );
   }
 
-  const clave = crearClaveInscripcion(empleadoId, cursoId, fechaInicio);
+  const clave = crearClaveInscripcion(
+    empleadoId,
+    cursoId,
+    fechaInicio,
+  );
 
   if (procesados.has(clave)) {
     incidencias.push(
@@ -94,7 +104,8 @@ export const validarInscripcionPlan = ({
 
   if (existente) {
     const mismoOrigen =
-      existente.tipoprogramacion === "D" && existente.ofertaid === ofertaId;
+      existente.tipoprogramacion === "D" &&
+      existente.ofertaid === ofertaId;
 
     incidencias.push(
       crearIncidencia(
@@ -129,17 +140,25 @@ export const validarInscripcionPlan = ({
     );
   }
 
-  const programacion = validarProgramacion(inscripcion, oferta);
+  const programacion = validarProgramacion(
+    inscripcion,
+    oferta,
+  );
 
-  if (!programacion.modalidadValida) {
+  if (
+    !programacion.modalidadValida ||
+    !programacion.ubicacionValida
+  ) {
     incidencias.push(...programacion.incidencias);
-  } else if (programacion.requiereRevision && !aceptarDiscrepancias) {
+  } else if (
+    programacion.requiereRevision &&
+    !aceptarDiscrepancias
+  ) {
     incidencias.push(
       crearIncidencia(
         Incidencia.DISCREPANCIAS_SIN_AUTORIZACION,
         "La inscripción presenta discrepancias que requieren autorización.",
       ),
-
       ...programacion.incidencias,
     );
   }
@@ -160,7 +179,9 @@ export const validarInscripcionPlan = ({
       cursoId,
       ofertaId,
       fechaInicio,
+      fechaTerminoProgramada,
       modalidad: programacion.modalidad,
+      ubicacion: programacion.ubicacion,
     },
     incidencias: [],
   };

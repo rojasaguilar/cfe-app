@@ -1,6 +1,9 @@
+import catchAsync from "../../../utils/catchAsync.js";
 import * as inscripcionPlanService from "../services/inscripcionPlan.service.js";
 
-export const analizarInscripcionesPlan = async (req, res) => {
+import { getUbicaciones } from "../services/inscripcion.service.js";
+
+export const analizarInscripcionesPlan = catchAsync(async (req, res) => {
   const resultado = await inscripcionPlanService.analizarInscripcionesPlan(
     req.body,
   );
@@ -12,9 +15,9 @@ export const analizarInscripcionesPlan = async (req, res) => {
     message: "Análisis de inscripciones completado",
     data: resultado,
   });
-};
+});
 
-export const confirmarInscripcionesPlan = async (req, res) => {
+export const confirmarInscripcionesPlan = catchAsync(async (req, res) => {
   const resultado = await inscripcionPlanService.confirmarInscripcionesPlan(
     req.body,
   );
@@ -24,4 +27,14 @@ export const confirmarInscripcionesPlan = async (req, res) => {
     message: "Inscripciones registradas correctamente",
     data: resultado,
   });
-};
+});
+
+export const getUbicacionesController = catchAsync(async (req, res, next) => {
+  const ubicaciones = await getUbicaciones();
+
+  res.status(200).json({
+    success: true,
+    message: "Ubicaciones obtenidas correctamente",
+    data: ubicaciones,
+  });
+});

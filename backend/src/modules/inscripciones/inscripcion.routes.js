@@ -18,6 +18,8 @@ import {
 import * as inscripcionController from "./controllers/inscripcion.controller.js";
 import { inscripcionNecesidadSchema } from "./dtos/inscripcionNecesidad.schema.js";
 
+import { getUbicacionesController } from "./controllers/inscripcion.controller.js";
+
 const router = Router();
 
 router.use(protect);
@@ -34,6 +36,12 @@ router.post(
   restrictTo("administrador"),
   validate(confirmarInscripcionesPlanSchema),
   inscripcionController.confirmarInscripcionesPlan,
+);
+
+router.get(
+  "/ubicaciones",
+  restrictTo("administrador"),
+  getUbicacionesController,
 );
 
 router.get(

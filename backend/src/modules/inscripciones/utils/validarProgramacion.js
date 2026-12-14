@@ -1,5 +1,6 @@
 import {
   IncidenciaInscripcion as Incidencia,
+  ModalidadesConUbicacion,
 } from "../constants/inscripcion.constants.js";
 
 import {
@@ -7,14 +8,9 @@ import {
   crearIncidencia,
 } from "./inscripcion.utils.js";
 
-import {
-  homologarModalidad,
-} from "./homologarModalidad.js";
+import { homologarModalidad } from "./homologarModalidad.js";
 
-export const validarProgramacion = (
-  inscripcion,
-  oferta,
-) => {
+export const validarProgramacion = (inscripcion, oferta) => {
   const incidencias = [];
 
   const fechasCoinciden =
@@ -30,10 +26,12 @@ export const validarProgramacion = (
     );
   }
 
+  const ubicacionOferta = oferta.ubicacion?.trim() || null;
+
   const ubicacionCoincide =
     !inscripcion.ubicacion ||
     normalizarTexto(inscripcion.ubicacion) ===
-      normalizarTexto(oferta.ubicacion);
+      normalizarTexto(ubicacionOferta ?? "");
 
   if (!ubicacionCoincide) {
     incidencias.push(
@@ -53,19 +51,31 @@ export const validarProgramacion = (
     incidencias.push(resultadoModalidad.incidencia);
   }
 
+  const modalidad = resultadoModalidad.modalidad;
+
+  const modalidadValida = modalidad !== null;
+
+  const requiereUbicacion =
+    ModalidadesConUbicacion.includes(modalidad);
+
+  const ubicacionValida =
+    !requiereUbicacion || Boolean(ubicacionOferta);
+
+  if (!ubicacionValida) {
+    incidencias.push(
+      crearIncidencia(
+        Incidencia.UBICACION_OFERTA_NO_DEFINIDA,
+        "La oferta seleccionada requiere una ubicación, pero no tiene ninguna registrada.",
+      ),
+    );
+  }
+
   return {
-    modalidad: resultadoModalidad.modalidad,
-
-    ubicacion:
-      inscripcion.ubicacion ||
-      oferta.ubicacion,
-
-    requiereRevision:
-      incidencias.length > 0,
-
-    modalidadValida:
-      resultadoModalidad.modalidad !== null,
-
+    modalidad,
+    ubicacion: ubicacionOferta,
+    modalidadValida,
+    ubicacionValida,
+    requiereRevision: incidencias.length > 0,
     incidencias,
   };
 };
