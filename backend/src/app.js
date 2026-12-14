@@ -15,6 +15,7 @@ import planRouter from "./modules/planCapacitacion/plan.router.js";
 import eventRouter from "./events/events.router.js";
 import necesidadRouter from "./modules/necesidad/necesidad.router.js";
 import inscripcionesRouter from "./modules/inscripciones/inscripcion.routes.js";
+import metricasRouter from "./modules/metricas/routes/metricas.routes.js";
 
 //listeners
 import { registerPlanListeners } from "./events/listeners/plan.listener.js";
@@ -51,6 +52,7 @@ app.use("/api/v1/planes", planRouter);
 app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/necesidades", necesidadRouter);
 app.use("/api/v1/inscripciones", inscripcionesRouter);
+app.use("/api/v1/metricas", metricasRouter);
 
 app.use(globalErrorHandler);
 
