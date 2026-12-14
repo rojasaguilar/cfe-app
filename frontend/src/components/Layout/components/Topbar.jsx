@@ -101,13 +101,13 @@ export const Topbar = ({
           aria-label="Ubicación actual"
           className="flex min-w-0 items-center gap-2 text-xs"
         >
-          <Link
+          {/* <Link
             to="/home"
             aria-label="Inicio"
             className="shrink-0 text-slate-400 hover:text-emerald-700"
           >
             <Home size={16} />
-          </Link>
+          </Link> */}
 
           {ubicacion?.parent && (
             <>
