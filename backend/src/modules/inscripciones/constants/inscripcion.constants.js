@@ -68,3 +68,5 @@ export const UbicacionesPredeterminadas = Object.freeze([
 ]);
 
 export const ModalidadesConUbicacion = Object.freeze(["PRESENCIAL", "SITIO"]);
+
+export const LongitudMaximaUbicacion = 60;

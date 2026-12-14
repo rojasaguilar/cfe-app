@@ -10,10 +10,13 @@ import { programacionNecesidadSchema } from "../schemas/programacionNecesidad.sc
 
 import { useSeleccionParticipantes } from "./useSeleccionParticipantes.js";
 
+import { useUbicaciones } from "./../hooks/useUbicaciones.js";
+
 const formularioInicial = {
   fechaInicio: "",
   fechaTerminoProgramada: "",
   modalidad: "",
+  ubicacion: "",
 };
 
 const obtenerError = (error) => ({
@@ -49,6 +52,13 @@ export const useGestionInscripcionNecesidad = (necesidadId) => {
   const requestId = useRef(0);
 
   const seleccion = useSeleccionParticipantes();
+
+  const {
+    ubicaciones,
+    loading: cargandoUbicaciones,
+    error: errorUbicaciones,
+    actualizar: actualizarUbicaciones,
+  } = useUbicaciones();
 
   const { limpiarSeleccion, conservarElegibles } = seleccion;
 
@@ -193,6 +203,7 @@ export const useGestionInscripcionNecesidad = (necesidadId) => {
           fechaInicio: analisis.programacion.fechaInicio,
           fechaTerminoProgramada: analisis.programacion.fechaTerminoProgramada,
           modalidad: analisis.programacion.modalidad,
+          ubicacion: analisis.programacion.ubicacion ?? null,
           empleados: empleadosValidos,
         },
       );
@@ -205,9 +216,12 @@ export const useGestionInscripcionNecesidad = (necesidadId) => {
         ...formularioInicial,
       });
 
-      await obtenerDetalle({
-        refresh: true,
-      });
+      await Promise.all([
+        obtenerDetalle({
+          refresh: true,
+        }),
+        actualizarUbicaciones(),
+      ]);
     } catch (error) {
       const informacion = obtenerError(error);
 
@@ -256,6 +270,11 @@ export const useGestionInscripcionNecesidad = (necesidadId) => {
     analisis,
     resultado,
     operacion,
+
+    ubicaciones,
+    cargandoUbicaciones,
+    errorUbicaciones,
+    actualizarUbicaciones,
 
     analizando: operacion === "ANALIZANDO",
     confirmando: operacion === "CONFIRMANDO",

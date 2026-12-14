@@ -70,3 +70,4 @@ export const TabsGestionNecesidad = Object.freeze({
   PARTICIPANTES: "PARTICIPANTES",
   PROGRAMACIONES: "PROGRAMACIONES",
 });
+

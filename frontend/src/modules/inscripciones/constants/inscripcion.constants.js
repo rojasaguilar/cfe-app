@@ -66,3 +66,8 @@ export const AreasImportacion = Object.freeze([
     nombre: "NAYARIT - TEPIC",
   },
 ]);
+
+
+export const ModalidadesConUbicacion = Object.freeze(["PRESENCIAL", "SITIO"]);
+
+export const LongitudMaximaUbicacion = 60;

@@ -43,7 +43,10 @@ const GestionInscripcionNecesidad = ({ necesidadId }) => {
     ocupado,
     analisis,
     resultado,
+    ubicaciones,
   } = gestion;
+
+  console.log("de padre", ubicaciones);
 
   const tabs = [
     {
@@ -206,14 +209,18 @@ const GestionInscripcionNecesidad = ({ necesidadId }) => {
               />
 
               <FormularioProgramacion
-                detalle={detalle}
+                detalle={gestion.detalle}
                 formulario={gestion.formulario}
                 errores={gestion.erroresFormulario}
                 totalSeleccionados={gestion.totalSeleccionados}
                 onChange={gestion.actualizarCampo}
                 onAnalizar={gestion.analizar}
                 analizando={gestion.analizando}
-                disabled={bloqueado || Boolean(error)}
+                disabled={bloqueado || Boolean(gestion.error)}
+                ubicaciones={ubicaciones}
+                cargandoUbicaciones={gestion.cargandoUbicaciones}
+                errorUbicaciones={gestion.errorUbicaciones}
+                actualizarUbicaciones={gestion.actualizarUbicaciones}
               />
             </div>
           ) : (

@@ -11,7 +11,9 @@ import {
 
 import {
   ModalidadesKardex,
+  ModalidadesConUbicacion,
 } from "../../constants/inscripcion.constants.js";
+import { SelectorUbicacion } from "../SelectorUbicacion.jsx";
 
 const Campo = ({ label, icon: Icon, error, children }) => {
   return (
@@ -24,9 +26,7 @@ const Campo = ({ label, icon: Icon, error, children }) => {
       {children}
 
       {error && (
-        <p className="mt-1.5 text-xs font-medium text-red-600">
-          {error}
-        </p>
+        <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>
       )}
     </div>
   );
@@ -49,7 +49,14 @@ export const FormularioProgramacion = ({
   onAnalizar,
   analizando,
   disabled,
+  ubicaciones = [],
+  cargandoUbicaciones = false,
+  errorUbicaciones = null,
+  actualizarUbicaciones,
 }) => {
+  const requiereUbicacion = ModalidadesConUbicacion.includes(
+    formulario.modalidad,
+  );
   return (
     <aside className="self-start rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-6">
       <div className="flex items-center gap-3">
@@ -58,9 +65,7 @@ export const FormularioProgramacion = ({
         </div>
 
         <div>
-          <h2 className="font-bold text-slate-900">
-            Nueva programación
-          </h2>
+          <h2 className="font-bold text-slate-900">Nueva programación</h2>
 
           <p className="mt-1 text-xs text-slate-500">
             Capacitación fuera del plan
@@ -70,18 +75,15 @@ export const FormularioProgramacion = ({
 
       {!detalle.puedeInscribir ? (
         <div className="mt-6 rounded-xl bg-slate-50 p-5 text-center">
-          <CheckCircle2
-            size={30}
-            className="mx-auto text-slate-400"
-          />
+          <CheckCircle2 size={30} className="mx-auto text-slate-400" />
 
           <p className="mt-3 text-sm font-semibold text-slate-700">
             No hay participantes disponibles
           </p>
 
           <p className="mt-2 text-xs leading-relaxed text-slate-500">
-            No es posible registrar nuevas inscripciones
-            para esta necesidad actualmente.
+            No es posible registrar nuevas inscripciones para esta necesidad
+            actualmente.
           </p>
         </div>
       ) : (
@@ -103,9 +105,7 @@ export const FormularioProgramacion = ({
               aria-label="Fecha de inicio"
               value={formulario.fechaInicio}
               disabled={disabled}
-              onChange={(e) =>
-                onChange("fechaInicio", e.target.value)
-              }
+              onChange={(e) => onChange("fechaInicio", e.target.value)}
               className={inputClass}
             />
           </Campo>
@@ -122,49 +122,45 @@ export const FormularioProgramacion = ({
               min={formulario.fechaInicio || undefined}
               disabled={disabled}
               onChange={(e) =>
-                onChange(
-                  "fechaTerminoProgramada",
-                  e.target.value,
-                )
+                onChange("fechaTerminoProgramada", e.target.value)
               }
               className={inputClass}
             />
           </Campo>
 
-          <Campo
-            label="Modalidad"
-            icon={Monitor}
-            error={errores.modalidad}
-          >
+          <Campo label="Modalidad" icon={Monitor} error={errores.modalidad}>
             <select
               value={formulario.modalidad}
               aria-label="Modalidad"
               disabled={disabled}
-              onChange={(e) =>
-                onChange("modalidad", e.target.value)
-              }
+              onChange={(e) => onChange("modalidad", e.target.value)}
               className={inputClass}
             >
-              <option value="">
-                Selecciona una modalidad
-              </option>
+              <option value="">Selecciona una modalidad</option>
 
               {ModalidadesKardex.map((modalidad) => (
-                <option
-                  key={modalidad}
-                  value={modalidad}
-                >
+                <option key={modalidad} value={modalidad}>
                   {modalidad}
                 </option>
               ))}
             </select>
           </Campo>
 
+          <SelectorUbicacion
+            value={formulario.ubicacion}
+            onChange={(value) => onChange("ubicacion", value)}
+            ubicaciones={ubicaciones}
+            loading={cargandoUbicaciones}
+            error={errores.ubicacion}
+            errorCarga={errorUbicaciones}
+            onRetry={actualizarUbicaciones}
+            required={requiereUbicacion}
+            disabled={disabled || analizando}
+          />
+
           <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">
-                Disponibles
-              </span>
+              <span className="text-slate-500">Disponibles</span>
 
               <span className="font-bold text-slate-700">
                 {detalle.resumen.totalElegibles}
@@ -197,10 +193,7 @@ export const FormularioProgramacion = ({
           >
             {analizando ? (
               <>
-                <LoaderCircle
-                  size={18}
-                  className="animate-spin"
-                />
+                <LoaderCircle size={18} className="animate-spin" />
                 Validando...
               </>
             ) : (
@@ -212,8 +205,8 @@ export const FormularioProgramacion = ({
           </button>
 
           <p className="text-center text-xs leading-relaxed text-slate-400">
-            Las inscripciones se registrarán después de
-            revisar y confirmar los participantes.
+            Las inscripciones se registrarán después de revisar y confirmar los
+            participantes.
           </p>
         </form>
       )}

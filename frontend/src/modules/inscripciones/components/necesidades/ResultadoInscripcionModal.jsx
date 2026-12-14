@@ -2,19 +2,22 @@ import {
   CheckCircle2,
   Users,
   CalendarCheck,
+  GraduationCap,
+  Monitor,
+  MapPin,
 } from "lucide-react";
 
 import { InscripcionDialog } from "./InscripcionDialog";
 import { ProgresoNecesidad } from "./ProgresoNecesidad";
 
-import {
-  formatearFecha,
-} from "../../utils/formatoInscripcion.js";
+import { formatearFecha } from "../../utils/formatoInscripcion.js";
 
 export const ResultadoInscripcionModal = ({
   resultado,
   onClose,
 }) => {
+  const { curso, programacion, resumen, cobertura } = resultado;
+
   return (
     <InscripcionDialog
       title="Inscripciones registradas"
@@ -23,7 +26,7 @@ export const ResultadoInscripcionModal = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+          className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
         >
           Entendido
         </button>
@@ -49,7 +52,7 @@ export const ResultadoInscripcionModal = ({
           <Users size={25} />
 
           <span className="text-4xl font-bold">
-            {resultado.resumen.totalRegistradas}
+            {resumen.totalRegistradas}
           </span>
         </div>
 
@@ -58,28 +61,104 @@ export const ResultadoInscripcionModal = ({
         </p>
       </div>
 
-      <div className="space-y-2 rounded-xl bg-slate-50 p-4">
-        <p className="text-xs font-bold text-emerald-700">
-          {resultado.curso.codigoCurso}
-        </p>
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+            <GraduationCap size={24} />
+          </div>
 
-        <p className="font-semibold text-slate-800">
-          {resultado.curso.nombreCurso}
-        </p>
+          <div className="min-w-0">
+            <p className="text-xs font-bold tracking-wide text-emerald-700">
+              {curso.codigoCurso}
+            </p>
 
-        <p className="flex items-center gap-2 text-sm text-slate-500">
-          <CalendarCheck size={17} />
+            <p className="mt-1 font-semibold text-slate-800">
+              {curso.nombreCurso}
+            </p>
+          </div>
+        </div>
 
-          {formatearFecha(
-            resultado.programacion.fechaInicio,
-          )}
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
+          <div className="flex items-start gap-3">
+            <CalendarCheck
+              size={18}
+              className="mt-0.5 shrink-0 text-slate-400"
+            />
 
-          {" — "}
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                Fecha de inicio
+              </p>
 
-          {formatearFecha(
-            resultado.programacion.fechaTerminoProgramada,
-          )}
-        </p>
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {formatearFecha(programacion.fechaInicio)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <CalendarCheck
+              size={18}
+              className="mt-0.5 shrink-0 text-slate-400"
+            />
+
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                Término programado
+              </p>
+
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {formatearFecha(
+                  programacion.fechaTerminoProgramada,
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Monitor
+              size={18}
+              className="mt-0.5 shrink-0 text-slate-400"
+            />
+
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                Modalidad
+              </p>
+
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {programacion.modalidad}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 items-start gap-3">
+            <MapPin
+              size={18}
+              className={`mt-0.5 shrink-0 ${
+                programacion.ubicacion
+                  ? "text-emerald-600"
+                  : "text-slate-400"
+              }`}
+            />
+
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-500">
+                Ubicación
+              </p>
+
+              <p
+                className={`mt-1 break-words text-sm ${
+                  programacion.ubicacion
+                    ? "font-semibold text-slate-800"
+                    : "italic text-slate-400"
+                }`}
+              >
+                {programacion.ubicacion || "No especificada"}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="mt-6">
@@ -87,9 +166,7 @@ export const ResultadoInscripcionModal = ({
           Avance actualizado de la necesidad
         </h4>
 
-        <ProgresoNecesidad
-          resumen={resultado.cobertura}
-        />
+        <ProgresoNecesidad resumen={cobertura} />
       </div>
     </InscripcionDialog>
   );

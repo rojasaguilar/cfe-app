@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { ModalidadesKardex } from "./../constants/inscripcion.constants.js";
+import {
+  ModalidadesKardex,
+  ModalidadesConUbicacion,
+  LongitudMaximaUbicacion
+} from "./../constants/inscripcion.constants.js";
 
 export const programacionNecesidadSchema = z
   .strictObject({
@@ -16,15 +20,19 @@ export const programacionNecesidadSchema = z
       error: "Selecciona una modalidad válida",
     }),
 
-    empleados: z.array(z.uuidv4()).min(1, "Selecciona al menos un empleado"),
     ubicacion: z
       .string()
       .trim()
-      .max(60, "La ubicación no puede superar 60 caracteres")
       .toUpperCase()
+      .max(
+        LongitudMaximaUbicacion,
+        "La ubicación no puede superar los 60 caracteres",
+      )
       .nullable()
       .optional()
       .transform((value) => value || null),
+
+    empleados: z.array(z.uuidv4()).min(1, "Selecciona al menos un empleado"),
   })
   .refine((data) => data.fechaTerminoProgramada >= data.fechaInicio, {
     path: ["fechaTerminoProgramada"],
@@ -32,19 +40,19 @@ export const programacionNecesidadSchema = z
   })
   .refine(
     (data) =>
-      new Set(data.empleados.map((id) => id.toLowerCase())).size ===
-      data.empleados.length,
-    {
-      path: ["empleados"],
-      message: "Existen empleados duplicados",
-    },
-  )
-  .refine(
-    (data) =>
       !ModalidadesConUbicacion.includes(data.modalidad) ||
       Boolean(data.ubicacion),
     {
       path: ["ubicacion"],
       message: "La ubicación es obligatoria para esta modalidad",
+    },
+  )
+  .refine(
+    (data) =>
+      new Set(data.empleados.map((id) => id.toLowerCase())).size ===
+      data.empleados.length,
+    {
+      path: ["empleados"],
+      message: "Existen empleados duplicados",
     },
   );
