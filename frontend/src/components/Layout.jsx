@@ -15,6 +15,7 @@ import { Outlet, Link } from "react-router-dom";
 import { Book } from "lucide-react";
 import { ListCheck } from "lucide-react";
 import { Header } from "./Header";
+import { ChartPieIcon } from "lucide-react";
 
 export const Layout = () => {
   const [openMenus, setOpenMenus] = useState({});
@@ -100,6 +101,14 @@ export const Layout = () => {
         },
       ],
     },
+
+       {
+      id: "metricas",
+      icon: ChartPieIcon,
+      label: "Metricas",
+      href: "/metricas",
+    },
+
   ];
 
   return (
