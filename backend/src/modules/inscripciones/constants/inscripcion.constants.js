@@ -4,6 +4,8 @@ export const EstadoAnalisisInscripcion = Object.freeze({
   EXISTENTE: "EXISTENTE",
   PENDIENTE_REVISION: "PENDIENTE_REVISION",
   NO_ELEGIBLE: "NO_ELEGIBLE",
+  EMPLEADO_NO_PROPUESTO: "EMPLEADO_NO_PROPUESTO",
+  NECESIDAD_YA_ATENDIDA: "NECESIDAD_YA_ATENDIDA",
 });
 
 export const IncidenciaInscripcion = Object.freeze({
@@ -42,3 +44,17 @@ export const ModalidadesKardex = Object.freeze([
   "SITIO",
   "MIXTO  (VIDEOCONF / DISTANCIA) (S)",
 ]);
+
+// NECESIDADES
+export const EstadoCoberturaNecesidad = Object.freeze({
+  SIN_PARTICIPANTES: "SIN_PARTICIPANTES",
+  SIN_INSCRIPCIONES: "SIN_INSCRIPCIONES",
+  PARCIALMENTE_INSCRITA: "PARCIALMENTE_INSCRITA",
+  TOTALMENTE_INSCRITA: "TOTALMENTE_INSCRITA",
+});
+
+export const EstadoParticipanteNecesidad = Object.freeze({
+  PENDIENTE: "PENDIENTE",
+  INSCRITO: "INSCRITO",
+  NO_ELEGIBLE: "NO_ELEGIBLE",
+});

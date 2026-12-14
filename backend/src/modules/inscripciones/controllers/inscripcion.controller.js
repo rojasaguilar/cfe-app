@@ -1,4 +1,4 @@
-import * as inscripcionPlanService from "./services/inscripcionPlan.service.js";
+import * as inscripcionPlanService from "../services/inscripcionPlan.service.js";
 
 export const analizarInscripcionesPlan = async (req, res) => {
   const resultado = await inscripcionPlanService.analizarInscripcionesPlan(

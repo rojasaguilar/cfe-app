@@ -8,7 +8,15 @@ import {
   confirmarInscripcionesPlanSchema,
 } from "./dtos/inscripcionPlan.schema.js";
 
-import * as inscripcionController from "./inscripcion.controller.js";
+import {
+  getNecesidadesInscripcionController,
+  getNecesidadInscripcionByIdController,
+  analizarInscripcionesNecesidadController,
+  confirmarInscripcionesNecesidadController,
+} from "./controllers/inscripcionNecesidad.controller.js";
+
+import * as inscripcionController from "./controllers/inscripcion.controller.js";
+import { inscripcionNecesidadSchema } from "./dtos/inscripcionNecesidad.schema.js";
 
 const router = Router();
 
@@ -26,6 +34,32 @@ router.post(
   restrictTo("administrador"),
   validate(confirmarInscripcionesPlanSchema),
   inscripcionController.confirmarInscripcionesPlan,
+);
+
+router.get(
+  "/necesidades",
+  restrictTo("administrador"),
+  getNecesidadesInscripcionController,
+);
+
+router.get(
+  "/necesidades/:necesidadId",
+  restrictTo("administrador"),
+  getNecesidadInscripcionByIdController,
+);
+
+router.post(
+  "/necesidades/:necesidadId/analizar",
+  restrictTo("administrador"),
+  validate(inscripcionNecesidadSchema),
+  analizarInscripcionesNecesidadController,
+);
+
+router.post(
+  "/necesidades/:necesidadId/confirmar",
+  restrictTo("administrador"),
+  validate(inscripcionNecesidadSchema),
+  confirmarInscripcionesNecesidadController,
 );
 
 export default router;
