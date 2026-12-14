@@ -130,7 +130,7 @@ export const DepartmentTree = ({
     <>
       <div
         className="flex flex-col h-[calc(100vh-180px)] bg-gray-50 rounded-xl border border-gray-200 shadow-sm overflow-hidden"
-        onWheel={handleWheel}
+        // onWheel={handleWheel}
       >
         <div className="flex justify-between items-center p-6 border-b border-gray-100 bg-gray-50/50">
           {/* SECCIÓN DEL NOMBRE / INPUT */}
