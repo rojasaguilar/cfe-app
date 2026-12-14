@@ -3,7 +3,7 @@ import { AuthProvider } from "./context/AuthContext";
 
 import { Login } from "./modules/auth/pages/Login";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { Layout } from "./components/Layout";
+import { Layout } from "./components/Layout/Layout.jsx";
 import { OrganigramaPage } from "./modules/departamento/pages/OrganigramaPage";
 import { Signup } from "./modules/auth/pages/SignUp";
 import { LandingPage } from "./components/Landing";
