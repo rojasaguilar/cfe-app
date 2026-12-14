@@ -16,6 +16,12 @@ import { Book } from "lucide-react";
 import { ListCheck } from "lucide-react";
 import { Header } from "./Header";
 import { ChartPieIcon } from "lucide-react";
+import { ChartNoAxesCombined } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
+import { GraduationCap } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
+import { UsersRound } from "lucide-react";
+import { Building2 } from "lucide-react";
 
 export const Layout = () => {
   const [openMenus, setOpenMenus] = useState({});
@@ -102,13 +108,43 @@ export const Layout = () => {
       ],
     },
 
-       {
+    {
       id: "metricas",
-      icon: ChartPieIcon,
-      label: "Metricas",
-      href: "/metricas",
+      icon: ChartNoAxesCombined,
+      label: "Métricas",
+      subItems: [
+        {
+          id: "metricas-resumen",
+          icon: LayoutDashboard,
+          label: "Panel general",
+          href: "/metricas",
+        },
+        {
+          id: "metricas-capacitacion",
+          icon: GraduationCap,
+          label: "Capacitación",
+          href: "/metricas/capacitacion",
+        },
+        {
+          id: "metricas-creditos",
+          icon: ClipboardCheck,
+          label: "Créditos",
+          href: "/metricas/creditos",
+        },
+        {
+          id: "metricas-empleados",
+          icon: UsersRound,
+          label: "Avance por trabajador",
+          href: "/metricas/creditos/empleados",
+        },
+        {
+          id: "metricas-plantilla",
+          icon: Building2,
+          label: "Plantilla laboral",
+          href: "/metricas/plantilla",
+        },
+      ],
     },
-
   ];
 
   return (

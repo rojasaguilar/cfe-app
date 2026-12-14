@@ -136,6 +136,7 @@ export const MetricasDashboardPage = () => {
               <ResumenPlantilla
                 plantilla={data.resumen.plantilla}
                 distribucion={data.distribuciones.plantilla}
+                actionHref="/metricas/plantilla"
               />
             </div>
 

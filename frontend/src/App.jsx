@@ -35,6 +35,7 @@ import { MetricasDashboardPage } from "./modules/metricas/pages/MetricasDashboar
 import { MetricasCapacitacionPage } from "./modules/metricas/pages/MetricasCapacitacionPage.jsx";
 import { MetricasCreditosPage } from "./modules/metricas/pages/MetricasCreditosPage.jsx";
 import { MetricasCreditosEmpleadosPage } from "./modules/metricas/pages/MetricasCreditosEmpleadosPage.jsx";
+import { MetricasPlantillaPage } from "./modules/metricas/pages/MetricasPlantillaPage.jsx";
 
 function App() {
   return (
@@ -159,6 +160,7 @@ function App() {
                       element={<MetricasCreditosEmpleadosPage />}
                     />
                   </Route>
+                  <Route path="plantilla" element={<MetricasPlantillaPage />} />
                 </Route>
               </Route>
             </Route>
